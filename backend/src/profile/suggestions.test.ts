@@ -110,6 +110,7 @@ describe("suggest", () => {
       type: "list",
       title: "Projects",
       items: ["A"],
+      layout: "vertical",
     };
 
     const result = suggest({ kind: "section", section });

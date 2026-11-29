@@ -248,11 +248,36 @@ const renderEntries = (
   }
 };
 
+// All items on one line, separated by a plain-text divider — each item is
+// inline-parsed on its own (not joined into one string first) so a markdown
+// marker left unclosed in one item can't bleed into the next.
+const renderHorizontalList = (
+  pkg: DocxPackage,
+  snippets: Snippets,
+  items: string[],
+): void => {
+  const el = snippets.bodyParagraph.cloneNode(true) as Element;
+  clearRuns(el);
+  items.forEach((item, index) => {
+    if (index > 0) {
+      el.appendChild(newRun(pkg.documentDoc, " • ", BODY_STYLE));
+    }
+    for (const segment of parseInline(item)) {
+      appendSegment(pkg, el, segment, BODY_STYLE);
+    }
+  });
+  appendElement(pkg, el);
+};
+
 const renderList = (
   pkg: DocxPackage,
   snippets: Snippets,
   section: ListSection,
 ): void => {
+  if (section.layout === "horizontal") {
+    renderHorizontalList(pkg, snippets, section.items);
+    return;
+  }
   for (const item of section.items) {
     renderMarkdownLite(pkg, snippets, item);
   }

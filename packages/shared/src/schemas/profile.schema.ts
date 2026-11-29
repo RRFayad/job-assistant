@@ -79,6 +79,7 @@ export const listSectionSchema = z.object({
   type: z.literal("list"),
   title: z.string(),
   items: z.array(z.string()),
+  layout: z.enum(["vertical", "horizontal"]).default("vertical"),
 });
 
 export type ListSection = z.infer<typeof listSectionSchema>;

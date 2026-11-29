@@ -44,6 +44,7 @@ export type ListSection = {
   type: "list";
   title: string;
   items: string[];
+  layout: "vertical" | "horizontal";
 };
 
 export type PairsSection = {

@@ -1,4 +1,6 @@
 import type { Profile } from "@app/shared/schemas";
+import { DOMParser } from "@xmldom/xmldom";
+import type { Element } from "@xmldom/xmldom";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
@@ -54,6 +56,7 @@ const fullProfile: Profile = {
       type: "list",
       title: "Projects",
       items: ["Built a thing", "Shipped another thing"],
+      layout: "vertical",
     },
     {
       id: "s4",
@@ -139,6 +142,54 @@ describe("buildResumeDocument", () => {
     // the zip (nothing deletes parts, only relationships — see
     // dropOrphanedRelationships), but nothing in the document references it.
     expect(relsXml).not.toContain("relationships/image");
+  });
+
+  it("renders a horizontal List section's items on one line", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "list",
+          title: "Languages",
+          items: [
+            "English: **Fluent**",
+            "Portuguese: Native",
+            "Spanish: Basic",
+          ],
+          layout: "horizontal",
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+
+    const zip = await JSZip.loadAsync(buffer);
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const doc = new DOMParser().parseFromString(documentXml, "text/xml");
+    const body = doc.getElementsByTagName("w:body")[0];
+    const paragraphs = Array.from(body.childNodes)
+      .filter((n): n is Element => n.nodeType === 1)
+      .filter((n) => n.tagName === "w:p");
+    const textOf = (el: Element) =>
+      Array.from(el.getElementsByTagName("w:t"))
+        .map((t) => t.textContent)
+        .join("");
+
+    const listParagraphs = paragraphs.filter((p) =>
+      textOf(p).includes("Fluent"),
+    );
+    // All three items landed in a single paragraph, not one bullet each.
+    expect(listParagraphs).toHaveLength(1);
+    expect(textOf(listParagraphs[0])).toBe(
+      "English: Fluent • Portuguese: Native • Spanish: Basic",
+    );
+
+    // The bold marker on "Fluent" survived as a real run property, not as
+    // literal "**" characters.
+    const boldRun = Array.from(
+      listParagraphs[0].getElementsByTagName("w:r"),
+    ).find((r) => textOf(r) === "Fluent");
+    expect(boldRun?.getElementsByTagName("w:b")).toHaveLength(1);
   });
 });
 

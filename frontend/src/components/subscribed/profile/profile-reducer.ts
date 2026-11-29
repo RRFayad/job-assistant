@@ -20,7 +20,7 @@ const createSection = (sectionType: ProfileSection["type"]): ProfileSection => {
     case "entries":
       return { id, type: "entries", title, entries: [] };
     case "list":
-      return { id, type: "list", title, items: [] };
+      return { id, type: "list", title, items: [], layout: "vertical" };
     case "pairs":
       return { id, type: "pairs", title, pairs: [] };
   }
