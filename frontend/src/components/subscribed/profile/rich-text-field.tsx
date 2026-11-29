@@ -2,6 +2,7 @@
 
 import {
   BoldIcon,
+  CornerDownLeftIcon,
   EyeIcon,
   EyeOffIcon,
   ItalicIcon,
@@ -136,6 +137,26 @@ export const RichTextField = ({
     });
   };
 
+  // A soft break ("\" then a real newline) wraps onto a new visual line
+  // within the same paragraph/bullet instead of starting a new one — see
+  // markdown-lite.ts's mergeSoftBreaks.
+  const insertSoftBreak = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const before = value.slice(0, start);
+    const after = value.slice(start);
+    const insertion = "\\\n";
+
+    onChange(before + insertion + after);
+    const cursor = start + insertion.length;
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(cursor, cursor);
+    });
+  };
+
   const insertLink = () => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -204,6 +225,16 @@ export const RichTextField = ({
           onClick={insertBullet}
         >
           <ListIcon className={styles.icon} />+ Bullet
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Soft line break (stay in this paragraph/bullet)"
+          title="Soft line break (stay in this paragraph/bullet)"
+          onClick={insertSoftBreak}
+        >
+          <CornerDownLeftIcon className={styles.icon} />
         </Button>
         <Button
           type="button"

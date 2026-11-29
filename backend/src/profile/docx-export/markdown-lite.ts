@@ -13,6 +13,10 @@ export interface InlineSegment {
 
 export interface TextBlock {
   kind: "paragraph" | "bullet_list";
+  // One entry per paragraph (always length 1) or per bullet (one per
+  // bullet). An entry can itself contain embedded "\n"s from a soft break
+  // (see mergeSoftBreaks) — the renderer turns each into a literal line
+  // break within that same paragraph/bullet, not a new one.
   lines: string[];
 }
 
@@ -83,6 +87,30 @@ export const parseInline = (line: string): InlineSegment[] => {
   return segments;
 };
 
+// A line ending in a lone backslash is a soft break: it continues into the
+// next physical line as the same paragraph/bullet (joined by a real "\n",
+// for the renderer to turn into a literal line break) instead of ending the
+// block there. Operates on raw physical lines, before bullet-prefix
+// detection, so a soft-break-joined block's own leading "- " (from its
+// first physical line only) still decides whether it's a bullet.
+const mergeSoftBreaks = (rawLines: string[]): string[] => {
+  const merged: string[] = [];
+  let current: string[] = [];
+
+  for (const rawLine of rawLines) {
+    if (rawLine.endsWith("\\")) {
+      current.push(rawLine.slice(0, -1));
+      continue;
+    }
+    current.push(rawLine);
+    merged.push(current.join("\n"));
+    current = [];
+  }
+  if (current.length > 0) merged.push(current.join("\n"));
+
+  return merged;
+};
+
 export const parseBlocks = (text: string): TextBlock[] => {
   const blocks: TextBlock[] = [];
   let bulletBuffer: string[] = [];
@@ -93,7 +121,7 @@ export const parseBlocks = (text: string): TextBlock[] => {
     bulletBuffer = [];
   };
 
-  for (const line of text.split("\n")) {
+  for (const line of mergeSoftBreaks(text.split("\n"))) {
     if (line.startsWith("- ")) {
       bulletBuffer.push(line.slice(2));
       continue;

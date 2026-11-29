@@ -14,6 +14,24 @@ const TEST_PICTURE_BASE64 =
 
 const testPictureDataUrl = `data:image/png;base64,${TEST_PICTURE_BASE64}`;
 
+const textOf = (el: Element) =>
+  Array.from(el.getElementsByTagName("w:t"))
+    .map((t) => t.textContent)
+    .join("");
+
+// Every top-level body paragraph in a generated document, for tests that
+// need to inspect a specific one's structure (runs, properties) directly
+// rather than just checking the whole document's text contains something.
+const bodyParagraphsOf = async (buffer: Buffer): Promise<Element[]> => {
+  const zip = await JSZip.loadAsync(buffer);
+  const documentXml = await zip.file("word/document.xml")!.async("string");
+  const doc = new DOMParser().parseFromString(documentXml, "text/xml");
+  const body = doc.getElementsByTagName("w:body")[0];
+  return Array.from(body.childNodes)
+    .filter((n): n is Element => n.nodeType === 1)
+    .filter((n) => n.tagName === "w:p");
+};
+
 const fullProfile: Profile = {
   id: "1",
   name: "Draft A",
@@ -168,18 +186,7 @@ describe("buildResumeDocument", () => {
       ],
     };
     const buffer = await buildResumeDocument(profile);
-
-    const zip = await JSZip.loadAsync(buffer);
-    const documentXml = await zip.file("word/document.xml")!.async("string");
-    const doc = new DOMParser().parseFromString(documentXml, "text/xml");
-    const body = doc.getElementsByTagName("w:body")[0];
-    const paragraphs = Array.from(body.childNodes)
-      .filter((n): n is Element => n.nodeType === 1)
-      .filter((n) => n.tagName === "w:p");
-    const textOf = (el: Element) =>
-      Array.from(el.getElementsByTagName("w:t"))
-        .map((t) => t.textContent)
-        .join("");
+    const paragraphs = await bodyParagraphsOf(buffer);
 
     const listParagraphs = paragraphs.filter((p) =>
       textOf(p).includes("Fluent"),
@@ -207,18 +214,7 @@ describe("buildResumeDocument", () => {
       ],
     };
     const buffer = await buildResumeDocument(profile);
-
-    const zip = await JSZip.loadAsync(buffer);
-    const documentXml = await zip.file("word/document.xml")!.async("string");
-    const doc = new DOMParser().parseFromString(documentXml, "text/xml");
-    const body = doc.getElementsByTagName("w:body")[0];
-    const paragraphs = Array.from(body.childNodes)
-      .filter((n): n is Element => n.nodeType === 1)
-      .filter((n) => n.tagName === "w:p");
-    const textOf = (el: Element) =>
-      Array.from(el.getElementsByTagName("w:t"))
-        .map((t) => t.textContent)
-        .join("");
+    const paragraphs = await bodyParagraphsOf(buffer);
 
     const findHeading = (title: string) =>
       paragraphs.find((p) => textOf(p) === title)!;
@@ -232,6 +228,45 @@ describe("buildResumeDocument", () => {
     expect(
       flaggedHeading.getElementsByTagName("w:pageBreakBefore"),
     ).toHaveLength(1);
+  });
+
+  it("renders a soft break as a literal line break within the same paragraph", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "text",
+          title: "Summary",
+          forcePageBreak: false,
+          body: "**Line one**\\\nLine two",
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const summaryParagraphs = paragraphs.filter((p) =>
+      textOf(p).includes("Line two"),
+    );
+    // Both lines landed in a single paragraph, not two separate ones.
+    expect(summaryParagraphs).toHaveLength(1);
+    expect(textOf(summaryParagraphs[0])).toBe("Line oneLine two");
+
+    // A real w:br sits between the two lines' runs — not a second paragraph.
+    const children = Array.from(summaryParagraphs[0].childNodes).filter(
+      (n): n is Element => n.nodeType === 1,
+    );
+    const breakIndex = children.findIndex(
+      (c) => c.tagName === "w:r" && c.getElementsByTagName("w:br").length > 0,
+    );
+    expect(breakIndex).toBeGreaterThan(-1);
+
+    // The bold marker on "Line one" survived as a real run property.
+    const boldRun = Array.from(
+      summaryParagraphs[0].getElementsByTagName("w:r"),
+    ).find((r) => textOf(r) === "Line one");
+    expect(boldRun?.getElementsByTagName("w:b")).toHaveLength(1);
   });
 });
 

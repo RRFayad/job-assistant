@@ -143,6 +143,13 @@ const newRun = (
   return run;
 };
 
+const newLineBreak = (doc: Document, style: TextStyle): Element => {
+  const run = doc.createElement("w:r");
+  run.appendChild(runProperties(doc, style));
+  run.appendChild(doc.createElement("w:br"));
+  return run;
+};
+
 // @xmldom/xmldom has no native hyperlink support; this builds the
 // w:hyperlink element directly, mirroring the Word-documented low-level
 // approach python-docx itself uses.
@@ -199,6 +206,26 @@ const appendSegment = (
   );
 };
 
+// Appends one block's content (a paragraph's line, or one bullet's text) —
+// soft-break sub-lines (joined by "\n", see markdown-lite.ts's
+// mergeSoftBreaks) render as a literal line break within the same
+// paragraph, not a new one. Each sub-line is inline-parsed on its own so a
+// marker left unclosed in one can't bleed into the next.
+const appendBlockContent = (
+  pkg: DocxPackage,
+  element: Element,
+  content: string,
+): void => {
+  content.split("\n").forEach((subLine, index) => {
+    if (index > 0) {
+      element.appendChild(newLineBreak(pkg.documentDoc, BODY_STYLE));
+    }
+    for (const segment of parseInline(subLine)) {
+      appendSegment(pkg, element, segment, BODY_STYLE);
+    }
+  });
+};
+
 const renderMarkdownLite = (
   pkg: DocxPackage,
   snippets: Snippets,
@@ -209,17 +236,13 @@ const renderMarkdownLite = (
       for (const line of block.lines) {
         const el = snippets.bulletItem.cloneNode(true) as Element;
         clearRuns(el);
-        for (const segment of parseInline(line)) {
-          appendSegment(pkg, el, segment, BODY_STYLE);
-        }
+        appendBlockContent(pkg, el, line);
         appendElement(pkg, el);
       }
     } else {
       const el = snippets.bodyParagraph.cloneNode(true) as Element;
       clearRuns(el);
-      for (const segment of parseInline(block.lines[0])) {
-        appendSegment(pkg, el, segment, BODY_STYLE);
-      }
+      appendBlockContent(pkg, el, block.lines[0]);
       appendElement(pkg, el);
     }
   }

@@ -84,4 +84,26 @@ describe("renderMarkdownLite", () => {
       '<p><a href="/home">Home</a></p>',
     );
   });
+
+  it("renders a soft-break-continued paragraph as one <p> with a <br>", () => {
+    expect(renderMarkdownLite("line one\\\nline two")).toBe(
+      "<p>line one<br>line two</p>",
+    );
+  });
+
+  it("renders a soft-break-continued bullet as one <li>, not a new one", () => {
+    expect(renderMarkdownLite("- first\\\nsecond\n- third")).toBe(
+      "<ul><li>first<br>second</li><li>third</li></ul>",
+    );
+  });
+
+  it("chains multiple soft breaks in a row", () => {
+    expect(renderMarkdownLite("a\\\nb\\\nc")).toBe("<p>a<br>b<br>c</p>");
+  });
+
+  it("formats each soft-break sub-line's markers independently", () => {
+    expect(renderMarkdownLite("**bold**\\\n*italic*")).toBe(
+      "<p><strong>bold</strong><br><em>italic</em></p>",
+    );
+  });
 });
