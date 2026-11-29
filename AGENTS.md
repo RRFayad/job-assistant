@@ -168,7 +168,10 @@ npm run check
 and hit it over HTTP against a real database — they need a local Postgres
 running first: `docker compose up -d` (also runs automatically before
 `npm test`/`npm run check`, via the root `pretest` script). Requires Docker
-installed locally.
+installed locally. The root `pretest` script skips this under CI (`if
+(!process.env.CI) ...`) — `.github/workflows/ci.yml` provisions its own
+Postgres as a GitHub Actions service on the same port/credentials instead,
+and running `docker compose up -d` too would collide with it.
 
 `.prettierignore` skips files that aren't ours (vendored agent skills,
 Drizzle migration snapshots, copied shadcn/ui and Velora components).

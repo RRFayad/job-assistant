@@ -13,7 +13,7 @@
     "clerk:webhook-url": "node scripts/dev-clerk.mjs --print-url",
     "build": "npm run build -w @app/frontend",
     "lint": "eslint",
-    "pretest": "docker compose up -d",
+    "pretest": "node -e \"if (!process.env.CI) require('child_process').execSync('docker compose up -d', { stdio: 'inherit' })\"",
     "test": "npm test --workspaces --if-present",
     "check": "npm run lint && prettier --check . && npm run typecheck --workspaces --if-present && npm test",
     "db:generate": "npm run db:generate -w @app/shared",
