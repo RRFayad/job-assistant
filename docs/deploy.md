@@ -2,13 +2,13 @@
 
 Production stack:
 
-| Piece         | Service                       | Vercel Root Directory |
-| ------------- | ----------------------------- | --------------------- |
-| Next.js app   | Vercel project 1              | `frontend`            |
-| API (Fastify) | Vercel project 2              | `backend`             |
-| PostgreSQL    | Neon (database host only)     | –                     |
-| Auth          | Clerk                         | –                     |
-| Billing       | Stripe                        | –                     |
+| Piece         | Service                   | Vercel Root Directory |
+| ------------- | ------------------------- | --------------------- |
+| Next.js app   | Vercel project 1          | `frontend`            |
+| API (Fastify) | Vercel project 2          | `backend`             |
+| PostgreSQL    | Neon (database host only) | –                     |
+| Auth          | Clerk                     | –                     |
+| Billing       | Stripe                    | –                     |
 
 `.docx` export runs in-process inside `backend/` (`src/profile/docx-export/`)
 — no separate service to deploy for it.

@@ -35,6 +35,9 @@ const MAX_LINKS = 5;
 // Python, FastAPI" (68 chars) + 10 — long enough for a real title, short
 // enough that it stays on one line instead of wrapping in the header.
 const MAX_CAREER_TITLE_LENGTH = 78;
+// Same one-line budget as the career title — the subtitle sits directly
+// under it at a similar width.
+const MAX_SUBTITLE_LENGTH = 78;
 
 // Curated presets for a quick pick; the trailing native color input in each
 // row keeps exact custom colors available for anyone who wants one.
@@ -86,7 +89,10 @@ const styles = {
   identity: tw("mt-3.5"),
   nameInput: tw(`w-full ${underlineFieldClass} px-0 text-2xl font-medium`),
   titleInput: tw(
-    `mt-0.5 w-full ${underlineFieldClass} px-0 text-sm text-muted-foreground`,
+    `mt-0.5 w-full ${underlineFieldClass} px-0 text-sm text-foreground`,
+  ),
+  subtitleInput: tw(
+    `mt-0.5 w-full ${underlineFieldClass} px-0 text-xs text-foreground`,
   ),
   contactRow: tw("mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1"),
   contactField: tw("flex items-center gap-1.5 text-muted-foreground"),
@@ -333,6 +339,13 @@ export const ProfileHeaderForm = ({
             maxLength={MAX_CAREER_TITLE_LENGTH}
             value={header.careerTitle}
             onChange={(e) => updateHeader({ careerTitle: e.target.value })}
+          />
+          <Input
+            className={styles.subtitleInput}
+            placeholder="TypeScript, React, Next.js, Node.js (optional)"
+            maxLength={MAX_SUBTITLE_LENGTH}
+            value={header.subtitle ?? ""}
+            onChange={(e) => updateHeader({ subtitle: e.target.value })}
           />
 
           <div className={styles.contactRow}>

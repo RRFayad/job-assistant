@@ -11,7 +11,6 @@ import type {
   PairsSection,
   Profile,
   ProfileHeader,
-  ProfileLink,
   ProfileSection,
   TagsSection,
   TextSection,
@@ -33,9 +32,9 @@ import {
   firstChildByTag,
   loadDocxPackage,
   relateExternalHyperlink,
-  recolorTableFill,
   serializePackage,
   setBottomBorder,
+  setParagraphText,
   setRunColor,
   setRunText,
   textRun,
@@ -57,7 +56,6 @@ const resolveTemplatePath = (): string => {
 const TEMPLATE_PATH = resolveTemplatePath();
 
 const BODY_LINK_COLOR = "0563C1";
-const HEADER_TEXT_COLOR = "E8E8E8";
 
 // A reusable run-formatting recipe, so freshly-generated runs (for
 // variable-shape content like Markdown-lite text or a variable number of
@@ -69,10 +67,20 @@ interface TextStyle {
 }
 
 const BODY_STYLE: TextStyle = { font: "Calibri", color: "333333" };
-const HEADER_TEXT_STYLE: TextStyle = {
+
+// The header banner has no background fill — its own fixed palette, baked
+// into the template for the name/title/subtitle runs (left as-is via
+// setParagraphText) and reused here for the two paragraphs that get fully
+// rebuilt.
+const HEADER_CONTACT_TEXT_STYLE: TextStyle = {
   font: "Calibri",
-  color: HEADER_TEXT_COLOR,
+  color: "2E5C8A",
 };
+const HEADER_CONTACT_SEPARATOR_STYLE: TextStyle = {
+  font: "Calibri",
+  color: "A3AEBB",
+};
+const HEADER_LOCATION_STYLE: TextStyle = { font: "Calibri", color: "4B5563" };
 
 // Deep copies of representative elements from the template, extracted once
 // per export so each piece's formatting can be cloned per occurrence (e.g.
@@ -134,13 +142,6 @@ const newRun = (
   return run;
 };
 
-const newLineBreak = (doc: Document, style: TextStyle): Element => {
-  const run = doc.createElement("w:r");
-  run.appendChild(runProperties(doc, style));
-  run.appendChild(doc.createElement("w:br"));
-  return run;
-};
-
 // @xmldom/xmldom has no native hyperlink support; this builds the
 // w:hyperlink element directly, mirroring the Word-documented low-level
 // approach python-docx itself uses.
@@ -154,17 +155,19 @@ const newHyperlink = (
   text: string,
   url: string,
   style: TextStyle,
-  options: { bold?: boolean; italic?: boolean } = {},
+  options: { bold?: boolean; italic?: boolean; underline?: boolean } = {},
 ): Element => {
+  const { underline = true, ...runOptions } = options;
+
   if (!isSafeUrl(url)) {
-    return newRun(pkg.documentDoc, text, style, options);
+    return newRun(pkg.documentDoc, text, style, runOptions);
   }
 
   const rId = relateExternalHyperlink(pkg, url);
   const hyperlink = pkg.documentDoc.createElement("w:hyperlink");
   hyperlink.setAttribute("r:id", rId);
   hyperlink.appendChild(
-    newRun(pkg.documentDoc, text, style, { ...options, underline: true }),
+    newRun(pkg.documentDoc, text, style, { ...runOptions, underline }),
   );
   return hyperlink;
 };
@@ -334,45 +337,69 @@ const embedPicture = async (
   if (srcRect) blipFill.removeChild(srcRect);
 };
 
-// Matches the template's own contact line: email/phone on one line, then a
-// real line break, then location on its own line below — not all three run
-// together on one line separated by "|".
-const rebuildContactParagraph = (
+// The header's subtitle (a short line under the career title, e.g. a
+// tech-stack summary) is optional — an empty one clears the line entirely
+// rather than leaving a stale placeholder or a blank gap.
+const rebuildSubtitleParagraph = (
+  doc: Document,
+  paragraphElement: Element,
+  subtitle: string | undefined,
+): void => {
+  const trimmed = subtitle?.trim();
+  if (!trimmed) {
+    clearRuns(paragraphElement);
+    return;
+  }
+  setParagraphText(doc, paragraphElement, trimmed);
+};
+
+// The header's email/phone/links all share one line — email and phone
+// become real mailto:/tel: links too, not just plain text.
+const rebuildContactAndLinksParagraph = (
+  pkg: DocxPackage,
   paragraphElement: Element,
   header: ProfileHeader,
 ): void => {
-  const doc = paragraphElement.ownerDocument!;
   clearRuns(paragraphElement);
-  const topLine = [header.email, header.phone].filter(Boolean).join(" | ");
-  const location = header.location.trim();
 
-  if (topLine) {
-    paragraphElement.appendChild(newRun(doc, topLine, HEADER_TEXT_STYLE));
+  const parts: { label: string; url: string }[] = [];
+  if (header.email) {
+    parts.push({ label: header.email, url: `mailto:${header.email}` });
   }
-  if (topLine && location) {
-    paragraphElement.appendChild(newLineBreak(doc, HEADER_TEXT_STYLE));
+  if (header.phone) {
+    parts.push({
+      label: header.phone,
+      url: `tel:${header.phone.replace(/[^\d+]/g, "")}`,
+    });
   }
-  if (location) {
-    paragraphElement.appendChild(newRun(doc, location, HEADER_TEXT_STYLE));
+  for (const link of header.links) {
+    parts.push({ label: link.label, url: link.url });
   }
-};
 
-const rebuildLinksParagraph = (
-  pkg: DocxPackage,
-  paragraphElement: Element,
-  links: ProfileLink[],
-): void => {
-  clearRuns(paragraphElement);
-  links.forEach((link, index) => {
+  parts.forEach((part, index) => {
     if (index > 0) {
       paragraphElement.appendChild(
-        newRun(pkg.documentDoc, " | ", HEADER_TEXT_STYLE),
+        newRun(pkg.documentDoc, "   |   ", HEADER_CONTACT_SEPARATOR_STYLE),
       );
     }
     paragraphElement.appendChild(
-      newHyperlink(pkg, link.label, link.url, HEADER_TEXT_STYLE),
+      newHyperlink(pkg, part.label, part.url, HEADER_CONTACT_TEXT_STYLE, {
+        underline: false,
+      }),
     );
   });
+};
+
+const rebuildLocationParagraph = (
+  doc: Document,
+  paragraphElement: Element,
+  header: ProfileHeader,
+): void => {
+  clearRuns(paragraphElement);
+  const location = header.location.trim();
+  if (location) {
+    paragraphElement.appendChild(newRun(doc, location, HEADER_LOCATION_STYLE));
+  }
 };
 
 const buildHeader = async (
@@ -391,22 +418,24 @@ const buildHeader = async (
     tableEl = snippets.headerTableNoPicture.cloneNode(true) as Element;
     hasPicture = false;
   }
-  recolorTableFill(tableEl, header.primaryColor);
 
   // The picture layout has a picture column before the text column; the
-  // no-picture layout is a single full-width cell.
+  // no-picture layout is a single full-width cell. Both share the same
+  // name/title/subtitle/spacer/contact+links/location paragraph shape.
   const cells = childrenByTag(childrenByTag(tableEl, "w:tr")[0], "w:tc");
   const cell = hasPicture ? cells[1] : cells[0];
   const cellParagraphs = childrenByTag(cell, "w:p");
 
+  // Neither layout has a background fill to recolor — the Candidate's
+  // primaryColor instead colors their name, the one thing still worth
+  // customizing per Profile.
+  setParagraphText(pkg.documentDoc, cellParagraphs[0], header.fullName);
   const nameRun = textRun(cellParagraphs[0]);
-  const careerTitleRun = textRun(cellParagraphs[1]);
-  if (nameRun) setRunText(pkg.documentDoc, nameRun, header.fullName);
-  if (careerTitleRun) {
-    setRunText(pkg.documentDoc, careerTitleRun, header.careerTitle);
-  }
-  rebuildContactParagraph(cellParagraphs[2], header);
-  rebuildLinksParagraph(pkg, cellParagraphs[3], header.links);
+  if (nameRun) setRunColor(nameRun, header.primaryColor);
+  setParagraphText(pkg.documentDoc, cellParagraphs[1], header.careerTitle);
+  rebuildSubtitleParagraph(pkg.documentDoc, cellParagraphs[2], header.subtitle);
+  rebuildContactAndLinksParagraph(pkg, cellParagraphs[4], header);
+  rebuildLocationParagraph(pkg.documentDoc, cellParagraphs[5], header);
 
   appendElement(pkg, tableEl);
   appendElement(pkg, pkg.documentDoc.createElement("w:p")); // spacer, matches the template

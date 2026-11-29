@@ -17,6 +17,7 @@ export type ProfileLink = z.infer<typeof profileLinkSchema>;
 export const profileHeaderSchema = z.object({
   fullName: z.string(),
   careerTitle: z.string(),
+  subtitle: z.string().optional(),
   email: z.string(),
   phone: z.string(),
   location: z.string(),

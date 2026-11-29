@@ -7,6 +7,7 @@ export type ProfileLink = {
 export type ProfileHeader = {
   fullName: string;
   careerTitle: string;
+  subtitle?: string;
   email: string;
   phone: string;
   location: string;

@@ -115,6 +115,30 @@ export const setRunText = (
   t.appendChild(doc.createTextNode(text));
 };
 
+// Sets a paragraph's whole visible text on its first text-bearing run,
+// preserving that run's own formatting (font, size, color) exactly — and
+// removes every other text-bearing run in the paragraph. A paragraph
+// authored in Word can carry its text split across several runs with
+// identical formatting (an editing artifact, not a styling choice); writing
+// to only the first one via setRunText leaves the rest as stale leftover
+// text instead of replacing the paragraph's content.
+export const setParagraphText = (
+  doc: Document,
+  paragraphElement: Element,
+  text: string,
+): void => {
+  const firstTextRun = textRun(paragraphElement);
+  if (!firstTextRun) return;
+
+  setRunText(doc, firstTextRun, text);
+
+  for (const run of childrenByTag(paragraphElement, "w:r")) {
+    if (run !== firstTextRun && run.getElementsByTagName("w:t").length > 0) {
+      paragraphElement.removeChild(run);
+    }
+  }
+};
+
 export const setRunColor = (runElement: Element, hexValue: string): void => {
   const rPr = runElement.getElementsByTagName("w:rPr")[0] as
     Element | undefined;
@@ -162,16 +186,6 @@ export const setBottomBorder = (
   bottom.setAttribute("w:space", "3");
   bottom.setAttribute("w:color", hexValue.replace("#", "").toUpperCase());
   pBdr.appendChild(bottom);
-};
-
-export const recolorTableFill = (
-  tableElement: Element,
-  hexValue: string,
-): void => {
-  const fill = hexValue.replace("#", "").toUpperCase();
-  for (const shd of Array.from(tableElement.getElementsByTagName("w:shd"))) {
-    (shd as Element).setAttribute("w:fill", fill);
-  }
 };
 
 // Mirrors _append_element: inserts before the body's trailing sectPr.
