@@ -32,7 +32,11 @@ export const cropAndResizePicture = async (
   }
   const currentRatio = width / height;
 
-  let pipeline = sharp(imageBytes).removeAlpha();
+  // flatten, not removeAlpha: a transparent source (e.g. a pre-masked
+  // circular photo) has undefined RGB under its transparent pixels — often
+  // black — which removeAlpha would reveal as-is. Flattening onto white
+  // composites it properly, matching the exported page's own background.
+  let pipeline = sharp(imageBytes).flatten({ background: "#ffffff" });
 
   if (currentRatio > targetRatio) {
     const croppedWidth = Math.round(height * targetRatio);
