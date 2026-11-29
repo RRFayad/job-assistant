@@ -17,7 +17,15 @@ const makeProfile = (id: string, name: string): Profile => ({
     primaryColor: "#000000",
     secondaryColor: "#000000",
   },
-  sections: [{ id: `${id}-s1`, type: "text", title: "Summary", body: "hi" }],
+  sections: [
+    {
+      id: `${id}-s1`,
+      type: "text",
+      title: "Summary",
+      forcePageBreak: false,
+      body: "hi",
+    },
+  ],
 });
 
 const oneProfileState: ProfilesState = {

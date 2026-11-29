@@ -93,12 +93,14 @@ export const extractProfileHandler = async (
         id: crypto.randomUUID(),
         type: "text",
         title: "Summary",
+        forcePageBreak: false,
         body: "Product Manager with **6 years** of experience leading cross-functional teams from discovery to launch.",
       },
       {
         id: crypto.randomUUID(),
         type: "entries",
         title: "Experience",
+        forcePageBreak: false,
         entries: [
           {
             id: crypto.randomUUID(),

@@ -9,6 +9,7 @@ const section: PairsSection = {
   id: "s1",
   type: "pairs",
   title: "Languages",
+  forcePageBreak: false,
   pairs: [
     { id: "p1", left: "Portuguese", right: "Native" },
     { id: "p2", left: "English", right: "Fluent" },

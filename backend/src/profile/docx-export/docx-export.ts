@@ -34,6 +34,7 @@ import {
   relateExternalHyperlink,
   serializePackage,
   setBottomBorder,
+  setPageBreakBefore,
   setParagraphText,
   setRunColor,
   setRunText,
@@ -502,6 +503,7 @@ export const buildResumeDocument = async (
       setRunColor(headingRun, profile.header.secondaryColor);
     }
     setBottomBorder(headingEl, profile.header.secondaryColor);
+    if (section.forcePageBreak) setPageBreakBefore(headingEl);
     appendElement(pkg, headingEl);
 
     renderSectionBody(pkg, snippets, section);

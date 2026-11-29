@@ -9,6 +9,7 @@ const section: ListSection = {
   id: "s1",
   type: "list",
   title: "Projects",
+  forcePageBreak: false,
   items: ["Alpha", "Beta", "Gamma"],
   layout: "vertical",
 };

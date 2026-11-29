@@ -36,12 +36,14 @@ const fullProfile: Profile = {
       id: "s1",
       type: "text",
       title: "Summary",
+      forcePageBreak: false,
       body: "A **great** engineer with *strong* ++focus++.\n- Leads teams\n- [Ships fast](https://example.com)",
     },
     {
       id: "s2",
       type: "entries",
       title: "Experience",
+      forcePageBreak: false,
       entries: [
         {
           id: "e1",
@@ -55,6 +57,7 @@ const fullProfile: Profile = {
       id: "s3",
       type: "list",
       title: "Projects",
+      forcePageBreak: false,
       items: ["Built a thing", "Shipped another thing"],
       layout: "vertical",
     },
@@ -62,12 +65,14 @@ const fullProfile: Profile = {
       id: "s4",
       type: "tags",
       title: "Skills",
+      forcePageBreak: false,
       categories: [{ id: "c1", label: "Languages", items: ["TS", "Python"] }],
     },
     {
       id: "s5",
       type: "pairs",
       title: "Education",
+      forcePageBreak: false,
       pairs: [{ id: "p1", left: "BSc CS", right: "2018" }],
     },
   ],
@@ -152,6 +157,7 @@ describe("buildResumeDocument", () => {
           id: "s1",
           type: "list",
           title: "Languages",
+          forcePageBreak: false,
           items: [
             "English: **Fluent**",
             "Portuguese: Native",
@@ -190,6 +196,42 @@ describe("buildResumeDocument", () => {
       listParagraphs[0].getElementsByTagName("w:r"),
     ).find((r) => textOf(r) === "Fluent");
     expect(boldRun?.getElementsByTagName("w:b")).toHaveLength(1);
+  });
+
+  it("inserts a page break before a flagged section's heading only", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        { ...fullProfile.sections[0]!, forcePageBreak: false },
+        { ...fullProfile.sections[1]!, forcePageBreak: true },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+
+    const zip = await JSZip.loadAsync(buffer);
+    const documentXml = await zip.file("word/document.xml")!.async("string");
+    const doc = new DOMParser().parseFromString(documentXml, "text/xml");
+    const body = doc.getElementsByTagName("w:body")[0];
+    const paragraphs = Array.from(body.childNodes)
+      .filter((n): n is Element => n.nodeType === 1)
+      .filter((n) => n.tagName === "w:p");
+    const textOf = (el: Element) =>
+      Array.from(el.getElementsByTagName("w:t"))
+        .map((t) => t.textContent)
+        .join("");
+
+    const findHeading = (title: string) =>
+      paragraphs.find((p) => textOf(p) === title)!;
+
+    const unflaggedHeading = findHeading(profile.sections[0]!.title);
+    const flaggedHeading = findHeading(profile.sections[1]!.title);
+
+    expect(
+      unflaggedHeading.getElementsByTagName("w:pageBreakBefore"),
+    ).toHaveLength(0);
+    expect(
+      flaggedHeading.getElementsByTagName("w:pageBreakBefore"),
+    ).toHaveLength(1);
   });
 });
 

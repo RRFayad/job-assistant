@@ -41,6 +41,7 @@ describe("suggest", () => {
       id: "s1",
       type: "text",
       title: "Summary",
+      forcePageBreak: false,
       body: "Original.",
     };
 
@@ -60,6 +61,7 @@ describe("suggest", () => {
       id: "s1",
       type: "entries",
       title: "Experience",
+      forcePageBreak: false,
       entries: [
         {
           id: "e1",
@@ -93,6 +95,7 @@ describe("suggest", () => {
       id: "s1",
       type: "entries",
       title: "Experience",
+      forcePageBreak: false,
       entries: [],
     };
 
@@ -109,6 +112,7 @@ describe("suggest", () => {
       id: "s1",
       type: "list",
       title: "Projects",
+      forcePageBreak: false,
       items: ["A"],
       layout: "vertical",
     };
@@ -126,6 +130,7 @@ describe("suggest", () => {
       id: "s1",
       type: "tags",
       title: "Skills",
+      forcePageBreak: false,
       categories: [{ id: "c1", label: "Languages", items: ["Python"] }],
     };
 
@@ -145,6 +150,7 @@ describe("suggest", () => {
       id: "s1",
       type: "tags",
       title: "Skills",
+      forcePageBreak: false,
       categories: [],
     };
 
@@ -161,6 +167,7 @@ describe("suggest", () => {
       id: "s1",
       type: "pairs",
       title: "Languages",
+      forcePageBreak: false,
       pairs: [{ id: "p1", left: "English", right: "Fluent" }],
     };
 

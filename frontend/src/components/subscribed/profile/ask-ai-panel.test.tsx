@@ -13,7 +13,13 @@ vi.mock("@/lib/backend/profile", () => ({
 
 const textTarget = (body: string): SuggestionTarget => ({
   kind: "section",
-  section: { id: "s1", type: "text", title: "Summary", body },
+  section: {
+    id: "s1",
+    type: "text",
+    title: "Summary",
+    forcePageBreak: false,
+    body,
+  },
 });
 
 // AskAiPanel is mount-based — the parent (SectionShell/ProfileHeaderForm)

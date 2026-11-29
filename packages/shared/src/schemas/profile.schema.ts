@@ -34,6 +34,7 @@ export const textSectionSchema = z.object({
   id: z.string(),
   type: z.literal("text"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   body: z.string(),
 });
 
@@ -51,6 +52,7 @@ export const tagsSectionSchema = z.object({
   id: z.string(),
   type: z.literal("tags"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   categories: z.array(tagCategorySchema),
 });
 
@@ -69,6 +71,7 @@ export const entriesSectionSchema = z.object({
   id: z.string(),
   type: z.literal("entries"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   entries: z.array(entrySchema),
 });
 
@@ -78,6 +81,7 @@ export const listSectionSchema = z.object({
   id: z.string(),
   type: z.literal("list"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   items: z.array(z.string()),
   layout: z.enum(["vertical", "horizontal"]).default("vertical"),
 });
@@ -96,6 +100,7 @@ export const pairsSectionSchema = z.object({
   id: z.string(),
   type: z.literal("pairs"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   pairs: z.array(pairSchema),
 });
 

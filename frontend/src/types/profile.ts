@@ -22,6 +22,7 @@ export type TextSection = {
   id: string;
   type: "text";
   title: string;
+  forcePageBreak: boolean;
   body: string;
 };
 
@@ -29,6 +30,7 @@ export type TagsSection = {
   id: string;
   type: "tags";
   title: string;
+  forcePageBreak: boolean;
   categories: { id: string; label: string; items: string[] }[];
 };
 
@@ -36,6 +38,7 @@ export type EntriesSection = {
   id: string;
   type: "entries";
   title: string;
+  forcePageBreak: boolean;
   entries: { id: string; heading: string; dates: string; body: string }[];
 };
 
@@ -43,6 +46,7 @@ export type ListSection = {
   id: string;
   type: "list";
   title: string;
+  forcePageBreak: boolean;
   items: string[];
   layout: "vertical" | "horizontal";
 };
@@ -51,6 +55,7 @@ export type PairsSection = {
   id: string;
   type: "pairs";
   title: string;
+  forcePageBreak: boolean;
   pairs: { id: string; left: string; right: string }[];
 };
 

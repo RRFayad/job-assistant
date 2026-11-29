@@ -8,6 +8,7 @@ const textSection = (id: string, title: string): TextSection => ({
   id,
   type: "text",
   title,
+  forcePageBreak: false,
   body: `body ${id}`,
 });
 

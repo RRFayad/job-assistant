@@ -3,6 +3,7 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  SeparatorHorizontalIcon,
   SparklesIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -19,10 +20,12 @@ type SectionShellProps = {
   accentColor: string;
   canMoveUp: boolean;
   canMoveDown: boolean;
+  forcePageBreak: boolean;
   onRename: (title: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
+  onToggleForcePageBreak: () => void;
   renderAiPanel: (props: { onClose: () => void }) => ReactNode;
   children: ReactNode;
 };
@@ -51,10 +54,12 @@ export const SectionShell = ({
   accentColor,
   canMoveUp,
   canMoveDown,
+  forcePageBreak,
   onRename,
   onMoveUp,
   onMoveDown,
   onRemove,
+  onToggleForcePageBreak,
   renderAiPanel,
   children,
 }: SectionShellProps) => {
@@ -85,6 +90,18 @@ export const SectionShell = ({
             onClick={() => setAskAiOpen((current) => !current)}
           >
             <SparklesIcon className="size-3.5 text-primary" />
+          </button>
+          <button
+            type="button"
+            className={cn(
+              styles.iconButton,
+              forcePageBreak && styles.iconButtonActive,
+            )}
+            aria-label="Start this section on a new page"
+            title="Start this section on a new page"
+            onClick={onToggleForcePageBreak}
+          >
+            <SeparatorHorizontalIcon className="size-3.5" />
           </button>
           <button
             type="button"
