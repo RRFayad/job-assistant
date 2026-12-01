@@ -87,6 +87,7 @@ export const extractProfileHandler = async (
       ],
       primaryColor: "#059669",
       secondaryColor: "#d97706",
+      pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
     },
     sections: [
       {

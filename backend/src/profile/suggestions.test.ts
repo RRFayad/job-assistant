@@ -19,6 +19,7 @@ const header = (overrides: Partial<ProfileHeader> = {}): ProfileHeader => ({
   links: [],
   primaryColor: "#000000",
   secondaryColor: "#000000",
+  pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
   ...overrides,
 });
 

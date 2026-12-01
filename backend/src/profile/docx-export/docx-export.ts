@@ -9,6 +9,7 @@ import type {
   EntriesSection,
   ListSection,
   PairsSection,
+  PictureAdjustment,
   Profile,
   ProfileHeader,
   ProfileSection,
@@ -362,6 +363,7 @@ const embedPicture = async (
   pkg: DocxPackage,
   tableElement: Element,
   dataUrl: string,
+  adjustment: PictureAdjustment,
 ): Promise<void> => {
   const drawing = tableElement.getElementsByTagName("w:drawing")[0];
   const extent = drawing.getElementsByTagName("wp:extent")[0];
@@ -372,6 +374,7 @@ const embedPicture = async (
     decodePictureDataUrl(dataUrl),
     targetCx,
     targetCy,
+    adjustment,
   );
   const rId = addImageRelationship(pkg, pngBytes);
 
@@ -461,7 +464,7 @@ const buildHeader = async (
 
   if (header.picture) {
     tableEl = snippets.headerTableWithPicture.cloneNode(true) as Element;
-    await embedPicture(pkg, tableEl, header.picture);
+    await embedPicture(pkg, tableEl, header.picture, header.pictureAdjustment);
     hasPicture = true;
   } else {
     tableEl = snippets.headerTableNoPicture.cloneNode(true) as Element;

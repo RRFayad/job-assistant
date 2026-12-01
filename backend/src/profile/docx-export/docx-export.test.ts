@@ -48,6 +48,7 @@ const fullProfile: Profile = {
     primaryColor: "#059669",
     secondaryColor: "#d97706",
     picture: testPictureDataUrl,
+    pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
   },
   sections: [
     {

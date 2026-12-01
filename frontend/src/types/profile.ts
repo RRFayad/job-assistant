@@ -4,6 +4,23 @@ export type ProfileLink = {
   url: string;
 };
 
+// How the uploaded photo is panned/zoomed within the header's picture
+// frame. zoom: 1 is the tightest fit (today's automatic center-crop, no
+// pan); higher zooms crop a smaller, more zoomed-in region. offsetX/
+// offsetY are fractions of the available pan range at the current zoom
+// (-1/1 = fully one edge/the other, 0 = centered).
+export type PictureAdjustment = {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+};
+
+export const DEFAULT_PICTURE_ADJUSTMENT: PictureAdjustment = {
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+};
+
 export type ProfileHeader = {
   fullName: string;
   careerTitle: string;
@@ -16,6 +33,7 @@ export type ProfileHeader = {
   secondaryColor: string;
   // A data URL, or undefined/null for the no-picture export layout.
   picture?: string | null;
+  pictureAdjustment: PictureAdjustment;
 };
 
 export type TextSection = {

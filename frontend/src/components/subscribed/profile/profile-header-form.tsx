@@ -24,6 +24,7 @@ import {
   iconButtonClass,
   underlineFieldClass,
 } from "./editor-field-styles";
+import { PictureAdjuster } from "./picture-adjuster";
 import {
   MAX_PICTURE_UPLOAD_BYTES,
   readAndResizePicture,
@@ -82,9 +83,11 @@ const styles = {
     "absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100",
   ),
   avatarOverlayLabel: tw("text-[10px] font-semibold"),
-  removePictureButton: tw(
-    "mt-2 cursor-pointer text-[11px] text-muted-foreground underline hover:text-foreground",
+  pictureActionsRow: tw("mt-2 flex items-center gap-3"),
+  pictureActionButton: tw(
+    "cursor-pointer text-[11px] text-muted-foreground underline hover:text-foreground",
   ),
+  adjustPanel: tw("mt-3 max-w-56 rounded-lg border bg-muted/30 p-3"),
   hiddenInput: tw("hidden"),
   identity: tw("mt-3.5"),
   nameInput: tw(`w-full ${underlineFieldClass} px-0 text-2xl font-medium`),
@@ -130,6 +133,7 @@ export const ProfileHeaderForm = ({
 }: ProfileHeaderFormProps) => {
   const [askAiOpen, setAskAiOpen] = useState(false);
   const [colorPanelOpen, setColorPanelOpen] = useState(false);
+  const [adjustPanelOpen, setAdjustPanelOpen] = useState(false);
   const pictureInputRef = useRef<HTMLInputElement>(null);
 
   const updateHeader = (patch: Partial<ProfileHeader>) => {
@@ -150,7 +154,12 @@ export const ProfileHeaderForm = ({
 
     try {
       const resized = await readAndResizePicture(file);
-      updateHeader({ picture: resized });
+      // A new photo starts fresh — the old pan/zoom was calibrated for the
+      // photo it's replacing.
+      updateHeader({
+        picture: resized,
+        pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
+      });
     } catch {
       toast.error("Couldn't use that photo — try a different file.");
     }
@@ -296,9 +305,19 @@ export const ProfileHeaderForm = ({
         >
           {header.picture ? (
             // A preview of a local data URL — next/image's optimization
-            // (CDN, srcset, lazy load) doesn't apply here.
+            // (CDN, srcset, lazy load) doesn't apply here. The inline
+            // object-position/transform mirror the saved pan/zoom
+            // adjustment, same as the exported .docx's own crop.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={header.picture} alt="" className={styles.avatarImg} />
+            <img
+              src={header.picture}
+              alt=""
+              className={styles.avatarImg}
+              style={{
+                objectPosition: `${50 + header.pictureAdjustment.offsetX * 50}% ${50 + header.pictureAdjustment.offsetY * 50}%`,
+                transform: `scale(${header.pictureAdjustment.zoom})`,
+              }}
+            />
           ) : (
             <ImageIcon className="size-6" />
           )}
@@ -317,13 +336,33 @@ export const ProfileHeaderForm = ({
           onChange={handlePictureSelected}
         />
         {header.picture && (
-          <button
-            type="button"
-            className={styles.removePictureButton}
-            onClick={() => updateHeader({ picture: null })}
-          >
-            Remove photo
-          </button>
+          <div className={styles.pictureActionsRow}>
+            <button
+              type="button"
+              className={styles.pictureActionButton}
+              onClick={() => updateHeader({ picture: null })}
+            >
+              Remove photo
+            </button>
+            <button
+              type="button"
+              className={styles.pictureActionButton}
+              onClick={() => setAdjustPanelOpen((current) => !current)}
+            >
+              {adjustPanelOpen ? "Done adjusting" : "Adjust photo"}
+            </button>
+          </div>
+        )}
+        {header.picture && adjustPanelOpen && (
+          <div className={styles.adjustPanel}>
+            <PictureAdjuster
+              picture={header.picture}
+              adjustment={header.pictureAdjustment}
+              onChange={(pictureAdjustment) =>
+                updateHeader({ pictureAdjustment })
+              }
+            />
+          </div>
         )}
 
         <div className={styles.identity}>
