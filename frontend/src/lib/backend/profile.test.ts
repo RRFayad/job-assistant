@@ -22,6 +22,7 @@ const profile: Profile = {
     links: [],
     primaryColor: "#2563eb",
     secondaryColor: "#7c3aed",
+    pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
   },
   sections: [],
 };

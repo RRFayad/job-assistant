@@ -14,6 +14,20 @@ export const profileLinkSchema = z.object({
 
 export type ProfileLink = z.infer<typeof profileLinkSchema>;
 
+// How the uploaded photo is panned/zoomed within the header's picture
+// frame. zoom: 1 is the tightest fit at the frame's aspect ratio (today's
+// automatic center-crop, with no pan); higher zooms crop a smaller, more
+// zoomed-in region. offsetX/offsetY are fractions of the available pan
+// range at the current zoom (-1 = fully one edge, 1 = fully the other,
+// 0 = centered) — so "fully panned" means the same thing at any zoom.
+export const pictureAdjustmentSchema = z.object({
+  zoom: z.number().min(1).max(3).default(1),
+  offsetX: z.number().min(-1).max(1).default(0),
+  offsetY: z.number().min(-1).max(1).default(0),
+});
+
+export type PictureAdjustment = z.infer<typeof pictureAdjustmentSchema>;
+
 export const profileHeaderSchema = z.object({
   fullName: z.string(),
   careerTitle: z.string(),
@@ -26,6 +40,11 @@ export const profileHeaderSchema = z.object({
   secondaryColor: z.string(),
   // A data URL, or null/undefined for the no-picture export layout.
   picture: z.string().nullable().optional(),
+  pictureAdjustment: pictureAdjustmentSchema.default(() => ({
+    zoom: 1,
+    offsetX: 0,
+    offsetY: 0,
+  })),
 });
 
 export type ProfileHeader = z.infer<typeof profileHeaderSchema>;
@@ -34,6 +53,7 @@ export const textSectionSchema = z.object({
   id: z.string(),
   type: z.literal("text"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   body: z.string(),
 });
 
@@ -51,6 +71,7 @@ export const tagsSectionSchema = z.object({
   id: z.string(),
   type: z.literal("tags"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   categories: z.array(tagCategorySchema),
 });
 
@@ -69,6 +90,7 @@ export const entriesSectionSchema = z.object({
   id: z.string(),
   type: z.literal("entries"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   entries: z.array(entrySchema),
 });
 
@@ -78,7 +100,9 @@ export const listSectionSchema = z.object({
   id: z.string(),
   type: z.literal("list"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   items: z.array(z.string()),
+  layout: z.enum(["vertical", "horizontal"]).default("vertical"),
 });
 
 export type ListSection = z.infer<typeof listSectionSchema>;
@@ -95,6 +119,7 @@ export const pairsSectionSchema = z.object({
   id: z.string(),
   type: z.literal("pairs"),
   title: z.string(),
+  forcePageBreak: z.boolean().default(false),
   pairs: z.array(pairSchema),
 });
 

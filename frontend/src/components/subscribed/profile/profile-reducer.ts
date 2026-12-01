@@ -14,15 +14,34 @@ const createSection = (sectionType: ProfileSection["type"]): ProfileSection => {
 
   switch (sectionType) {
     case "text":
-      return { id, type: "text", title, body: "" };
+      return { id, type: "text", title, forcePageBreak: false, body: "" };
     case "tags":
-      return { id, type: "tags", title, categories: [] };
+      return {
+        id,
+        type: "tags",
+        title,
+        forcePageBreak: false,
+        categories: [],
+      };
     case "entries":
-      return { id, type: "entries", title, entries: [] };
+      return {
+        id,
+        type: "entries",
+        title,
+        forcePageBreak: false,
+        entries: [],
+      };
     case "list":
-      return { id, type: "list", title, items: [] };
+      return {
+        id,
+        type: "list",
+        title,
+        forcePageBreak: false,
+        items: [],
+        layout: "vertical",
+      };
     case "pairs":
-      return { id, type: "pairs", title, pairs: [] };
+      return { id, type: "pairs", title, forcePageBreak: false, pairs: [] };
   }
 };
 

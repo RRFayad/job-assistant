@@ -106,4 +106,29 @@ describe("parseBlocks", () => {
       { kind: "paragraph", lines: ["two"] },
     ]);
   });
+
+  it("joins a soft-break-continued paragraph into one block", () => {
+    expect(parseBlocks("line one\\\nline two")).toEqual([
+      { kind: "paragraph", lines: ["line one\nline two"] },
+    ]);
+  });
+
+  it("joins a soft-break-continued bullet into one bullet, not a new one", () => {
+    expect(parseBlocks("- first\\\nsecond\n- third")).toEqual([
+      { kind: "bullet_list", lines: ["first\nsecond", "third"] },
+    ]);
+  });
+
+  it("chains multiple soft breaks in a row", () => {
+    expect(parseBlocks("a\\\nb\\\nc")).toEqual([
+      { kind: "paragraph", lines: ["a\nb\nc"] },
+    ]);
+  });
+
+  it("does not soft-break a line with no trailing backslash", () => {
+    expect(parseBlocks("one\ntwo")).toEqual([
+      { kind: "paragraph", lines: ["one"] },
+      { kind: "paragraph", lines: ["two"] },
+    ]);
+  });
 });

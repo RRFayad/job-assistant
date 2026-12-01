@@ -9,6 +9,7 @@ const section: EntriesSection = {
   id: "s1",
   type: "entries",
   title: "Experience",
+  forcePageBreak: false,
   entries: [
     { id: "e1", heading: "Engineer, Acme", dates: "2020 - 2022", body: "" },
     {

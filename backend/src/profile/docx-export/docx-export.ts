@@ -9,6 +9,7 @@ import type {
   EntriesSection,
   ListSection,
   PairsSection,
+  PictureAdjustment,
   Profile,
   ProfileHeader,
   ProfileSection,
@@ -34,6 +35,7 @@ import {
   relateExternalHyperlink,
   serializePackage,
   setBottomBorder,
+  setPageBreakBefore,
   setParagraphText,
   setRunColor,
   setRunText,
@@ -142,6 +144,13 @@ const newRun = (
   return run;
 };
 
+const newLineBreak = (doc: Document, style: TextStyle): Element => {
+  const run = doc.createElement("w:r");
+  run.appendChild(runProperties(doc, style));
+  run.appendChild(doc.createElement("w:br"));
+  return run;
+};
+
 // @xmldom/xmldom has no native hyperlink support; this builds the
 // w:hyperlink element directly, mirroring the Word-documented low-level
 // approach python-docx itself uses.
@@ -198,6 +207,26 @@ const appendSegment = (
   );
 };
 
+// Appends one block's content (a paragraph's line, or one bullet's text) —
+// soft-break sub-lines (joined by "\n", see markdown-lite.ts's
+// mergeSoftBreaks) render as a literal line break within the same
+// paragraph, not a new one. Each sub-line is inline-parsed on its own so a
+// marker left unclosed in one can't bleed into the next.
+const appendBlockContent = (
+  pkg: DocxPackage,
+  element: Element,
+  content: string,
+): void => {
+  content.split("\n").forEach((subLine, index) => {
+    if (index > 0) {
+      element.appendChild(newLineBreak(pkg.documentDoc, BODY_STYLE));
+    }
+    for (const segment of parseInline(subLine)) {
+      appendSegment(pkg, element, segment, BODY_STYLE);
+    }
+  });
+};
+
 const renderMarkdownLite = (
   pkg: DocxPackage,
   snippets: Snippets,
@@ -208,17 +237,13 @@ const renderMarkdownLite = (
       for (const line of block.lines) {
         const el = snippets.bulletItem.cloneNode(true) as Element;
         clearRuns(el);
-        for (const segment of parseInline(line)) {
-          appendSegment(pkg, el, segment, BODY_STYLE);
-        }
+        appendBlockContent(pkg, el, line);
         appendElement(pkg, el);
       }
     } else {
       const el = snippets.bodyParagraph.cloneNode(true) as Element;
       clearRuns(el);
-      for (const segment of parseInline(block.lines[0])) {
-        appendSegment(pkg, el, segment, BODY_STYLE);
-      }
+      appendBlockContent(pkg, el, block.lines[0]);
       appendElement(pkg, el);
     }
   }
@@ -248,11 +273,36 @@ const renderEntries = (
   }
 };
 
+// All items on one line, separated by a plain-text divider — each item is
+// inline-parsed on its own (not joined into one string first) so a markdown
+// marker left unclosed in one item can't bleed into the next.
+const renderHorizontalList = (
+  pkg: DocxPackage,
+  snippets: Snippets,
+  items: string[],
+): void => {
+  const el = snippets.bodyParagraph.cloneNode(true) as Element;
+  clearRuns(el);
+  items.forEach((item, index) => {
+    if (index > 0) {
+      el.appendChild(newRun(pkg.documentDoc, " • ", BODY_STYLE));
+    }
+    for (const segment of parseInline(item)) {
+      appendSegment(pkg, el, segment, BODY_STYLE);
+    }
+  });
+  appendElement(pkg, el);
+};
+
 const renderList = (
   pkg: DocxPackage,
   snippets: Snippets,
   section: ListSection,
 ): void => {
+  if (section.layout === "horizontal") {
+    renderHorizontalList(pkg, snippets, section.items);
+    return;
+  }
   for (const item of section.items) {
     renderMarkdownLite(pkg, snippets, item);
   }
@@ -313,6 +363,7 @@ const embedPicture = async (
   pkg: DocxPackage,
   tableElement: Element,
   dataUrl: string,
+  adjustment: PictureAdjustment,
 ): Promise<void> => {
   const drawing = tableElement.getElementsByTagName("w:drawing")[0];
   const extent = drawing.getElementsByTagName("wp:extent")[0];
@@ -323,6 +374,7 @@ const embedPicture = async (
     decodePictureDataUrl(dataUrl),
     targetCx,
     targetCy,
+    adjustment,
   );
   const rId = addImageRelationship(pkg, pngBytes);
 
@@ -412,7 +464,7 @@ const buildHeader = async (
 
   if (header.picture) {
     tableEl = snippets.headerTableWithPicture.cloneNode(true) as Element;
-    await embedPicture(pkg, tableEl, header.picture);
+    await embedPicture(pkg, tableEl, header.picture, header.pictureAdjustment);
     hasPicture = true;
   } else {
     tableEl = snippets.headerTableNoPicture.cloneNode(true) as Element;
@@ -477,6 +529,7 @@ export const buildResumeDocument = async (
       setRunColor(headingRun, profile.header.secondaryColor);
     }
     setBottomBorder(headingEl, profile.header.secondaryColor);
+    if (section.forcePageBreak) setPageBreakBefore(headingEl);
     appendElement(pkg, headingEl);
 
     renderSectionBody(pkg, snippets, section);

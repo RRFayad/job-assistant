@@ -47,6 +47,7 @@ describe("saveProfileHandler", () => {
           links: [],
           primaryColor: "#000",
           secondaryColor: "#000",
+          pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
         },
         sections: [],
       },

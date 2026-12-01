@@ -1,4 +1,6 @@
 import type { Profile } from "@app/shared/schemas";
+import { DOMParser } from "@xmldom/xmldom";
+import type { Element } from "@xmldom/xmldom";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +13,24 @@ const TEST_PICTURE_BASE64 =
   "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";
 
 const testPictureDataUrl = `data:image/png;base64,${TEST_PICTURE_BASE64}`;
+
+const textOf = (el: Element) =>
+  Array.from(el.getElementsByTagName("w:t"))
+    .map((t) => t.textContent)
+    .join("");
+
+// Every top-level body paragraph in a generated document, for tests that
+// need to inspect a specific one's structure (runs, properties) directly
+// rather than just checking the whole document's text contains something.
+const bodyParagraphsOf = async (buffer: Buffer): Promise<Element[]> => {
+  const zip = await JSZip.loadAsync(buffer);
+  const documentXml = await zip.file("word/document.xml")!.async("string");
+  const doc = new DOMParser().parseFromString(documentXml, "text/xml");
+  const body = doc.getElementsByTagName("w:body")[0];
+  return Array.from(body.childNodes)
+    .filter((n): n is Element => n.nodeType === 1)
+    .filter((n) => n.tagName === "w:p");
+};
 
 const fullProfile: Profile = {
   id: "1",
@@ -28,18 +48,21 @@ const fullProfile: Profile = {
     primaryColor: "#059669",
     secondaryColor: "#d97706",
     picture: testPictureDataUrl,
+    pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
   },
   sections: [
     {
       id: "s1",
       type: "text",
       title: "Summary",
+      forcePageBreak: false,
       body: "A **great** engineer with *strong* ++focus++.\n- Leads teams\n- [Ships fast](https://example.com)",
     },
     {
       id: "s2",
       type: "entries",
       title: "Experience",
+      forcePageBreak: false,
       entries: [
         {
           id: "e1",
@@ -53,18 +76,22 @@ const fullProfile: Profile = {
       id: "s3",
       type: "list",
       title: "Projects",
+      forcePageBreak: false,
       items: ["Built a thing", "Shipped another thing"],
+      layout: "vertical",
     },
     {
       id: "s4",
       type: "tags",
       title: "Skills",
+      forcePageBreak: false,
       categories: [{ id: "c1", label: "Languages", items: ["TS", "Python"] }],
     },
     {
       id: "s5",
       type: "pairs",
       title: "Education",
+      forcePageBreak: false,
       pairs: [{ id: "p1", left: "BSc CS", right: "2018" }],
     },
   ],
@@ -139,6 +166,108 @@ describe("buildResumeDocument", () => {
     // the zip (nothing deletes parts, only relationships — see
     // dropOrphanedRelationships), but nothing in the document references it.
     expect(relsXml).not.toContain("relationships/image");
+  });
+
+  it("renders a horizontal List section's items on one line", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "list",
+          title: "Languages",
+          forcePageBreak: false,
+          items: [
+            "English: **Fluent**",
+            "Portuguese: Native",
+            "Spanish: Basic",
+          ],
+          layout: "horizontal",
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const listParagraphs = paragraphs.filter((p) =>
+      textOf(p).includes("Fluent"),
+    );
+    // All three items landed in a single paragraph, not one bullet each.
+    expect(listParagraphs).toHaveLength(1);
+    expect(textOf(listParagraphs[0])).toBe(
+      "English: Fluent • Portuguese: Native • Spanish: Basic",
+    );
+
+    // The bold marker on "Fluent" survived as a real run property, not as
+    // literal "**" characters.
+    const boldRun = Array.from(
+      listParagraphs[0].getElementsByTagName("w:r"),
+    ).find((r) => textOf(r) === "Fluent");
+    expect(boldRun?.getElementsByTagName("w:b")).toHaveLength(1);
+  });
+
+  it("inserts a page break before a flagged section's heading only", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        { ...fullProfile.sections[0]!, forcePageBreak: false },
+        { ...fullProfile.sections[1]!, forcePageBreak: true },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const findHeading = (title: string) =>
+      paragraphs.find((p) => textOf(p) === title)!;
+
+    const unflaggedHeading = findHeading(profile.sections[0]!.title);
+    const flaggedHeading = findHeading(profile.sections[1]!.title);
+
+    expect(
+      unflaggedHeading.getElementsByTagName("w:pageBreakBefore"),
+    ).toHaveLength(0);
+    expect(
+      flaggedHeading.getElementsByTagName("w:pageBreakBefore"),
+    ).toHaveLength(1);
+  });
+
+  it("renders a soft break as a literal line break within the same paragraph", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "text",
+          title: "Summary",
+          forcePageBreak: false,
+          body: "**Line one**\\\nLine two",
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const summaryParagraphs = paragraphs.filter((p) =>
+      textOf(p).includes("Line two"),
+    );
+    // Both lines landed in a single paragraph, not two separate ones.
+    expect(summaryParagraphs).toHaveLength(1);
+    expect(textOf(summaryParagraphs[0])).toBe("Line oneLine two");
+
+    // A real w:br sits between the two lines' runs — not a second paragraph.
+    const children = Array.from(summaryParagraphs[0].childNodes).filter(
+      (n): n is Element => n.nodeType === 1,
+    );
+    const breakIndex = children.findIndex(
+      (c) => c.tagName === "w:r" && c.getElementsByTagName("w:br").length > 0,
+    );
+    expect(breakIndex).toBeGreaterThan(-1);
+
+    // The bold marker on "Line one" survived as a real run property.
+    const boldRun = Array.from(
+      summaryParagraphs[0].getElementsByTagName("w:r"),
+    ).find((r) => textOf(r) === "Line one");
+    expect(boldRun?.getElementsByTagName("w:b")).toHaveLength(1);
   });
 });
 

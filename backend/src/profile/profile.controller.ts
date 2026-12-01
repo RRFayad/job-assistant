@@ -87,18 +87,21 @@ export const extractProfileHandler = async (
       ],
       primaryColor: "#059669",
       secondaryColor: "#d97706",
+      pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
     },
     sections: [
       {
         id: crypto.randomUUID(),
         type: "text",
         title: "Summary",
+        forcePageBreak: false,
         body: "Product Manager with **6 years** of experience leading cross-functional teams from discovery to launch.",
       },
       {
         id: crypto.randomUUID(),
         type: "entries",
         title: "Experience",
+        forcePageBreak: false,
         entries: [
           {
             id: crypto.randomUUID(),

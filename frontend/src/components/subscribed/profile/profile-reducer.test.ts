@@ -8,6 +8,7 @@ const textSection = (id: string, title: string): TextSection => ({
   id,
   type: "text",
   title,
+  forcePageBreak: false,
   body: `body ${id}`,
 });
 
@@ -23,6 +24,7 @@ const profile: Profile = {
     links: [],
     primaryColor: "#2563eb",
     secondaryColor: "#7c3aed",
+    pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
   },
   sections: [textSection("s1", "One"), textSection("s2", "Two")],
 };

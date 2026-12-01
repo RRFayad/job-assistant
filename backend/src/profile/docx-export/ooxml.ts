@@ -188,6 +188,27 @@ export const setBottomBorder = (
   pBdr.appendChild(bottom);
 };
 
+// A literal page break immediately before this paragraph — used to force a
+// section's heading (and its body right after) onto a fresh page instead of
+// risking a mid-section split. Call after setBottomBorder, if both apply to
+// the same heading: w:pageBreakBefore must precede w:pBdr in CT_PPrBase's
+// schema order, and inserting as the new first child does that correctly
+// only once pBdr already occupies that slot.
+export const setPageBreakBefore = (paragraphElement: Element): void => {
+  const doc = paragraphElement.ownerDocument!;
+
+  let pPr = paragraphElement.getElementsByTagName("w:pPr")[0] as
+    Element | undefined;
+  if (!pPr) {
+    pPr = doc.createElement("w:pPr");
+    paragraphElement.insertBefore(pPr, paragraphElement.firstChild);
+  }
+
+  if (pPr.getElementsByTagName("w:pageBreakBefore").length > 0) return;
+  const pageBreakBefore = doc.createElement("w:pageBreakBefore");
+  pPr.insertBefore(pageBreakBefore, pPr.firstChild);
+};
+
 // Mirrors _append_element: inserts before the body's trailing sectPr.
 export const appendElement = (pkg: DocxPackage, element: Element): void => {
   pkg.body.insertBefore(element, pkg.sectPr);

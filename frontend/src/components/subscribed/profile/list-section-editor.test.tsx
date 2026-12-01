@@ -9,7 +9,9 @@ const section: ListSection = {
   id: "s1",
   type: "list",
   title: "Projects",
+  forcePageBreak: false,
   items: ["Alpha", "Beta", "Gamma"],
+  layout: "vertical",
 };
 
 describe("ListSectionEditor", () => {
@@ -52,5 +54,33 @@ describe("ListSectionEditor", () => {
       ...section,
       items: ["Alpha", "Gamma"],
     });
+  });
+
+  it("switches to horizontal layout when Horizontal is clicked", () => {
+    const onChange = vi.fn();
+    render(<ListSectionEditor section={section} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Horizontal" }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      ...section,
+      layout: "horizontal",
+    });
+  });
+
+  it("shows an export preview joining items with a divider only in horizontal layout", () => {
+    const { rerender } = render(
+      <ListSectionEditor section={section} onChange={vi.fn()} />,
+    );
+    expect(screen.queryByText("Export preview")).toBeNull();
+
+    rerender(
+      <ListSectionEditor
+        section={{ ...section, layout: "horizontal" }}
+        onChange={vi.fn()}
+      />,
+    );
+    const preview = screen.getByText("Export preview").parentElement;
+    expect(preview?.textContent).toBe("Export previewAlpha•Beta•Gamma");
   });
 });
