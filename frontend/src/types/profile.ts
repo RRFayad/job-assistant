@@ -52,12 +52,21 @@ export type TagsSection = {
   categories: { id: string; label: string; items: string[] }[];
 };
 
+export type Entry = {
+  id: string;
+  heading: string;
+  dates: string;
+  body: string;
+  forcePageBreak: boolean;
+};
+
+// No section-level forcePageBreak here (unlike the other section types) —
+// see entrySchema in packages/shared for why.
 export type EntriesSection = {
   id: string;
   type: "entries";
   title: string;
-  forcePageBreak: boolean;
-  entries: { id: string; heading: string; dates: string; body: string }[];
+  entries: Entry[];
 };
 
 export type ListSection = {
@@ -75,6 +84,7 @@ export type PairsSection = {
   title: string;
   forcePageBreak: boolean;
   pairs: { id: string; left: string; right: string }[];
+  layout: "vertical" | "horizontal";
 };
 
 export type ProfileSection =

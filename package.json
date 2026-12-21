@@ -8,6 +8,7 @@
     "packages/*"
   ],
   "scripts": {
+    "predev": "docker compose up -d",
     "dev": "concurrently -n web,api,stripe,clerk -c blue,green,magenta,cyan \"npm run dev -w @app/frontend\" \"npm run dev -w @app/backend\" \"node scripts/dev-stripe.mjs\" \"node scripts/dev-clerk.mjs\"",
     "stripe:listen": "stripe listen --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed --forward-to localhost:3000/api/webhooks/stripe",
     "clerk:webhook-url": "node scripts/dev-clerk.mjs --print-url",

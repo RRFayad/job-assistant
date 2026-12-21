@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Profile } from "@/types/profile";
 
-import { ProfileWorkspace } from "./profile-workspace";
+import { ProfileWorkspace } from "../../../../src/components/subscribed/profile/profile-workspace";
 
 vi.mock("@/lib/backend/profile", () => ({
   saveProfile: vi.fn().mockResolvedValue(true),

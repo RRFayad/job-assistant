@@ -8,7 +8,7 @@ import type {
 } from "@app/shared/schemas";
 import { describe, expect, it } from "vitest";
 
-import { suggest } from "./suggestions";
+import { suggest } from "../../src/profile/suggestions";
 
 const header = (overrides: Partial<ProfileHeader> = {}): ProfileHeader => ({
   fullName: "Jane Doe",
@@ -62,19 +62,20 @@ describe("suggest", () => {
       id: "s1",
       type: "entries",
       title: "Experience",
-      forcePageBreak: false,
       entries: [
         {
           id: "e1",
           heading: "Old role",
           dates: "2019",
           body: "Did old things.",
+          forcePageBreak: false,
         },
         {
           id: "e2",
           heading: "New role",
           dates: "2023",
           body: "Did new things.",
+          forcePageBreak: false,
         },
       ],
     };
@@ -96,7 +97,6 @@ describe("suggest", () => {
       id: "s1",
       type: "entries",
       title: "Experience",
-      forcePageBreak: false,
       entries: [],
     };
 
@@ -170,6 +170,7 @@ describe("suggest", () => {
       title: "Languages",
       forcePageBreak: false,
       pairs: [{ id: "p1", left: "English", right: "Fluent" }],
+      layout: "vertical",
     };
 
     const result = suggest({ kind: "section", section });

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PageHeader } from "./page-header";
+import { PageHeader } from "../../../src/components/subscribed/page-header";
 
 describe("PageHeader", () => {
   it("renders the title and description", () => {

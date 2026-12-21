@@ -95,18 +95,23 @@ export const SectionList = ({
           accentColor={accentColor}
           canMoveUp={index > 0}
           canMoveDown={index < sections.length - 1}
-          forcePageBreak={section.forcePageBreak}
+          forcePageBreak={
+            section.type === "entries" ? undefined : section.forcePageBreak
+          }
           onRename={(title) =>
             dispatch({ type: "RENAME_SECTION", sectionId: section.id, title })
           }
-          onToggleForcePageBreak={() =>
-            dispatch({
-              type: "UPDATE_SECTION",
-              section: {
-                ...section,
-                forcePageBreak: !section.forcePageBreak,
-              },
-            })
+          onToggleForcePageBreak={
+            section.type === "entries"
+              ? undefined
+              : () =>
+                  dispatch({
+                    type: "UPDATE_SECTION",
+                    section: {
+                      ...section,
+                      forcePageBreak: !section.forcePageBreak,
+                    },
+                  })
           }
           onMoveUp={() =>
             dispatch({

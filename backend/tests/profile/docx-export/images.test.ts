@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { cropAndResizePicture } from "./images";
+import { cropAndResizePicture } from "../../../src/profile/docx-export/images";
 
 const QUADRANT_SIZE = 200;
 const IMAGE_SIZE = QUADRANT_SIZE * 2;
@@ -57,26 +57,16 @@ const quadrantTestImage = async (): Promise<Buffer> => {
 // target frame (ratio 1) to match the square test image.
 const SQUARE_TARGET_EMU = 914400;
 
-const averageColor = async (
+const centerPixel = async (
   buffer: Buffer,
 ): Promise<{ r: number; g: number; b: number }> => {
   const { data, info } = await sharp(buffer)
     .raw()
     .toBuffer({ resolveWithObject: true });
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  const pixelCount = info.width * info.height;
-  for (let i = 0; i < data.length; i += info.channels) {
-    r += data[i]!;
-    g += data[i + 1]!;
-    b += data[i + 2]!;
-  }
-  return {
-    r: Math.round(r / pixelCount),
-    g: Math.round(g / pixelCount),
-    b: Math.round(b / pixelCount),
-  };
+  const x = Math.floor(info.width / 2);
+  const y = Math.floor(info.height / 2);
+  const i = (y * info.width + x) * info.channels;
+  return { r: data[i]!, g: data[i + 1]!, b: data[i + 2]! };
 };
 
 const isCloseTo = (
@@ -109,15 +99,45 @@ describe("cropAndResizePicture", () => {
       return { r: data[i]!, g: data[i + 1]!, b: data[i + 2]! };
     };
 
-    // Sampled well inside each corner, away from any resize blending at the
-    // quadrant boundary.
-    const margin = Math.round(info.width * 0.1);
-    expect(isCloseTo(pixelAt(margin, margin), RED)).toBe(true);
-    expect(isCloseTo(pixelAt(info.width - margin, margin), GREEN)).toBe(true);
-    expect(isCloseTo(pixelAt(margin, info.height - margin), BLUE)).toBe(true);
-    expect(
-      isCloseTo(pixelAt(info.width - margin, info.height - margin), YELLOW),
-    ).toBe(true);
+    // Sampled near the center but still inside each quadrant, and inside
+    // the circular mask baked into the output (see "masks the output to a
+    // circle" below) — a corner sample would now land outside that circle.
+    const inset = Math.round(info.width * 0.1);
+    const mid = Math.round(info.width / 2);
+    expect(isCloseTo(pixelAt(mid - inset, mid - inset), RED)).toBe(true);
+    expect(isCloseTo(pixelAt(mid + inset, mid - inset), GREEN)).toBe(true);
+    expect(isCloseTo(pixelAt(mid - inset, mid + inset), BLUE)).toBe(true);
+    expect(isCloseTo(pixelAt(mid + inset, mid + inset), YELLOW)).toBe(true);
+  });
+
+  it("masks the output to a circle, with white outside it", async () => {
+    const image = await quadrantTestImage();
+    const output = await cropAndResizePicture(
+      image,
+      SQUARE_TARGET_EMU,
+      SQUARE_TARGET_EMU,
+      { zoom: 1, offsetX: 0, offsetY: 0 },
+    );
+
+    const { data, info } = await sharp(output)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const pixelAt = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels;
+      return { r: data[i]!, g: data[i + 1]!, b: data[i + 2]! };
+    };
+    const WHITE = { r: 255, g: 255, b: 255 };
+
+    // The template's picture placeholder is a plain rectangle, so without
+    // this mask baked into the image itself, a fresh upload would render
+    // as a square photo instead of reproducing the original (pre-masked)
+    // placeholder's circular look.
+    expect(isCloseTo(pixelAt(0, 0), WHITE)).toBe(true);
+    expect(isCloseTo(pixelAt(info.width - 1, 0), WHITE)).toBe(true);
+    expect(isCloseTo(pixelAt(0, info.height - 1), WHITE)).toBe(true);
+    expect(isCloseTo(pixelAt(info.width - 1, info.height - 1), WHITE)).toBe(
+      true,
+    );
   });
 
   it.each([
@@ -136,7 +156,7 @@ describe("cropAndResizePicture", () => {
         { zoom: 2, offsetX, offsetY },
       );
 
-      const color = await averageColor(output);
+      const color = await centerPixel(output);
       expect(isCloseTo(color, expected)).toBe(true);
     },
   );

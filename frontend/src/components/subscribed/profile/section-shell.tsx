@@ -10,6 +10,11 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn, tw } from "@/lib/utils";
 
 import { underlineFieldClass } from "./editor-field-styles";
@@ -20,12 +25,15 @@ type SectionShellProps = {
   accentColor: string;
   canMoveUp: boolean;
   canMoveDown: boolean;
-  forcePageBreak: boolean;
+  // Omitted for Entries sections — each entry has its own page-break toggle
+  // instead (see entries-section-editor.tsx), since an entry carries its
+  // own title, unlike this section-level one.
+  forcePageBreak?: boolean;
   onRename: (title: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
-  onToggleForcePageBreak: () => void;
+  onToggleForcePageBreak?: () => void;
   renderAiPanel: (props: { onClose: () => void }) => ReactNode;
   children: ReactNode;
 };
@@ -44,6 +52,11 @@ const styles = {
     "flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-30",
   ),
   iconButtonActive: tw("bg-muted text-foreground"),
+  // Has a visible text label, unlike its icon-only siblings — deliberately,
+  // since the icon alone went unnoticed (this is an easy-to-miss option).
+  labeledButton: tw(
+    "flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap hover:bg-muted hover:text-foreground",
+  ),
   divider: tw("mt-3.5 mb-1 h-px bg-border"),
   body: tw("mt-3"),
 };
@@ -91,18 +104,27 @@ export const SectionShell = ({
           >
             <SparklesIcon className="size-3.5 text-primary" />
           </button>
-          <button
-            type="button"
-            className={cn(
-              styles.iconButton,
-              forcePageBreak && styles.iconButtonActive,
-            )}
-            aria-label="Start this section on a new page"
-            title="Start this section on a new page"
-            onClick={onToggleForcePageBreak}
-          >
-            <SeparatorHorizontalIcon className="size-3.5" />
-          </button>
+          {onToggleForcePageBreak && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    className={cn(
+                      styles.labeledButton,
+                      forcePageBreak && styles.iconButtonActive,
+                    )}
+                    aria-label="Start this section on a new page"
+                    onClick={onToggleForcePageBreak}
+                  >
+                    <SeparatorHorizontalIcon className="size-3.5" />
+                    Page break
+                  </button>
+                }
+              />
+              <TooltipContent>Start this section on a new page</TooltipContent>
+            </Tooltip>
+          )}
           <button
             type="button"
             className={styles.iconButton}

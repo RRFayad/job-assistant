@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseContentDispositionFilename } from "./utils";
+import { parseContentDispositionFilename } from "../../src/lib/utils";
 
 describe("parseContentDispositionFilename", () => {
   it("returns null for a missing header", () => {

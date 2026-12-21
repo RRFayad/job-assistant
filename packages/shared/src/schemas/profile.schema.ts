@@ -82,15 +82,20 @@ export const entrySchema = z.object({
   heading: z.string(),
   dates: z.string(),
   body: z.string(),
+  forcePageBreak: z.boolean().default(false),
 });
 
 export type Entry = z.infer<typeof entrySchema>;
 
+// No section-level forcePageBreak here (unlike the other section types):
+// an Entries section's "items" each have their own title, so the break is
+// a property of the entry you want to start a new page, not of the section
+// as a whole — see entrySchema. Breaking on a section's first entry has the
+// same visible effect as the old section-level toggle (see docx-export.ts).
 export const entriesSectionSchema = z.object({
   id: z.string(),
   type: z.literal("entries"),
   title: z.string(),
-  forcePageBreak: z.boolean().default(false),
   entries: z.array(entrySchema),
 });
 
@@ -121,6 +126,7 @@ export const pairsSectionSchema = z.object({
   title: z.string(),
   forcePageBreak: z.boolean().default(false),
   pairs: z.array(pairSchema),
+  layout: z.enum(["vertical", "horizontal"]).default("vertical"),
 });
 
 export type PairsSection = z.infer<typeof pairsSectionSchema>;

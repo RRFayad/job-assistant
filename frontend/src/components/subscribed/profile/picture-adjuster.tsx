@@ -9,6 +9,11 @@ import {
 import type { PictureAdjustment } from "@/types/profile";
 import { tw } from "@/lib/utils";
 
+import {
+  picturePreviewStyle,
+  useImageNaturalSize,
+} from "./picture-crop-preview";
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.1;
@@ -31,7 +36,7 @@ const styles = {
   previewFrame: tw(
     "relative mx-auto size-40 cursor-grab touch-none overflow-hidden rounded-full border-2 border-border bg-muted active:cursor-grabbing",
   ),
-  previewImg: tw("size-full object-cover select-none"),
+  previewImg: tw("size-full bg-no-repeat select-none"),
   zoomRow: tw("flex items-center gap-2"),
   zoomLabel: tw("text-xs font-medium text-muted-foreground"),
   zoomSlider: tw("flex-1"),
@@ -45,8 +50,7 @@ export const PictureAdjuster = ({
 }: PictureAdjusterProps) => {
   const frameRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
-
-  const objectPosition = `${50 + adjustment.offsetX * 50}% ${50 + adjustment.offsetY * 50}%`;
+  const natural = useImageNaturalSize(picture);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     frameRef.current?.setPointerCapture?.(e.pointerId);
@@ -59,10 +63,14 @@ export const PictureAdjuster = ({
     // more tightly cropped window), so sensitivity scales with it to keep
     // the drag feeling consistent at any zoom level.
     const sensitivity = 2 / (PREVIEW_SIZE_PX * adjustment.zoom);
+    // Subtracted, not added: offsetX/Y increasing reveals more of the
+    // image's right/bottom (see cropAndResizePicture), but dragging the
+    // photo itself should move it WITH the cursor — drag right and the
+    // photo slides right, bringing its left side into view.
     onChange({
       ...adjustment,
-      offsetX: clamp(adjustment.offsetX + e.movementX * sensitivity, -1, 1),
-      offsetY: clamp(adjustment.offsetY + e.movementY * sensitivity, -1, 1),
+      offsetX: clamp(adjustment.offsetX - e.movementX * sensitivity, -1, 1),
+      offsetY: clamp(adjustment.offsetY - e.movementY * sensitivity, -1, 1),
     });
   };
 
@@ -80,16 +88,21 @@ export const PictureAdjuster = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
       >
-        {/* A drag-to-pan preview of a local data URL — next/image's
-            optimization doesn't apply here, and object-position/transform
-            need a plain img. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={picture}
-          alt=""
-          draggable={false}
+        {/* A background-image, not an <img>: picturePreviewStyle's
+            background-size/position need to react to the source image's
+            real pixel dimensions per-axis, which object-fit/object-position
+            can't do once a separate zoom transform is layered on top (see
+            picture-crop-preview.ts). */}
+        <div
+          role="img"
+          aria-label="Photo preview"
           className={styles.previewImg}
-          style={{ objectPosition, transform: `scale(${adjustment.zoom})` }}
+          style={{
+            backgroundImage: `url(${picture})`,
+            ...(natural
+              ? picturePreviewStyle(natural, adjustment)
+              : { backgroundSize: "cover", backgroundPosition: "center" }),
+          }}
         />
       </div>
       <div className={styles.zoomRow}>

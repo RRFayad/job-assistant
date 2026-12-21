@@ -15,6 +15,7 @@ import type { Document, Element } from "@xmldom/xmldom";
 const DOCUMENT_XML_PATH = "word/document.xml";
 const RELS_PATH = "word/_rels/document.xml.rels";
 const CONTENT_TYPES_PATH = "[Content_Types].xml";
+const SETTINGS_XML_PATH = "word/settings.xml";
 
 const IMAGE_RELATIONSHIP_TYPE =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
@@ -335,8 +336,33 @@ const ensurePngContentType = async (zip: JSZip): Promise<void> => {
   zip.file(CONTENT_TYPES_PATH, new XMLSerializer().serializeToString(doc));
 };
 
+// The template's body text is justified, and Word also justifies a line that
+// ends in a manual line break (w:br — what a soft break renders as), so a
+// short line like "Stack: TypeScript," gets its words pushed to opposite
+// margins. w:doNotExpandShiftReturn turns that off document-wide. It goes
+// first in w:compat: the boolean flags precede w:compatSetting entries in the
+// schema, and the template's w:compat holds only those.
+const disableLineBreakJustification = async (zip: JSZip): Promise<void> => {
+  const xml = await zip.file(SETTINGS_XML_PATH)?.async("string");
+  if (!xml) return;
+
+  const doc = parseXml(xml);
+  const compat = doc.getElementsByTagName("w:compat")[0];
+  if (!compat) return;
+  if (compat.getElementsByTagName("w:doNotExpandShiftReturn").length > 0) {
+    return;
+  }
+
+  compat.insertBefore(
+    doc.createElement("w:doNotExpandShiftReturn"),
+    compat.firstChild,
+  );
+  zip.file(SETTINGS_XML_PATH, new XMLSerializer().serializeToString(doc));
+};
+
 export const serializePackage = async (pkg: DocxPackage): Promise<Buffer> => {
   await ensurePngContentType(pkg.zip);
+  await disableLineBreakJustification(pkg.zip);
 
   pkg.zip.file(
     DOCUMENT_XML_PATH,

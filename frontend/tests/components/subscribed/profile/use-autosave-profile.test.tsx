@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveProfile } from "@/lib/backend/profile";
 import type { Profile } from "@/types/profile";
 
-import { useAutosaveProfile } from "./use-autosave-profile";
+import { useAutosaveProfile } from "../../../../src/components/subscribed/profile/use-autosave-profile";
 
 vi.mock("@/lib/backend/profile", () => ({
   saveProfile: vi.fn(),

@@ -28,7 +28,6 @@ const createSection = (sectionType: ProfileSection["type"]): ProfileSection => {
         id,
         type: "entries",
         title,
-        forcePageBreak: false,
         entries: [],
       };
     case "list":
@@ -41,7 +40,14 @@ const createSection = (sectionType: ProfileSection["type"]): ProfileSection => {
         layout: "vertical",
       };
     case "pairs":
-      return { id, type: "pairs", title, forcePageBreak: false, pairs: [] };
+      return {
+        id,
+        type: "pairs",
+        title,
+        forcePageBreak: false,
+        pairs: [],
+        layout: "vertical",
+      };
   }
 };
 

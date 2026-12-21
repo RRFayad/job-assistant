@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Profile, TextSection } from "@/types/profile";
 
-import { profileReducer } from "./profile-reducer";
+import { profileReducer } from "../../../../src/components/subscribed/profile/profile-reducer";
 
 const textSection = (id: string, title: string): TextSection => ({
   id,

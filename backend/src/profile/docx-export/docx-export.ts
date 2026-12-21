@@ -8,6 +8,7 @@ import { join } from "node:path";
 import type {
   EntriesSection,
   ListSection,
+  Pair,
   PairsSection,
   PictureAdjustment,
   Profile,
@@ -254,11 +255,17 @@ const renderEntries = (
   snippets: Snippets,
   section: EntriesSection,
 ): void => {
-  for (const entry of section.entries) {
+  section.entries.forEach((entry, index) => {
+    // Index 0's forcePageBreak already moved the section heading itself
+    // (see buildResumeDocument) — applying it again here would insert a
+    // second, blank page before this same entry.
+    const shouldBreak = index > 0 && entry.forcePageBreak;
+
     if (entry.heading) {
       const titleEl = snippets.jobTitle.cloneNode(true) as Element;
       const titleRun = firstChildByTag(titleEl, "w:r");
       if (titleRun) setRunText(pkg.documentDoc, titleRun, entry.heading);
+      if (shouldBreak) setPageBreakBefore(titleEl);
       appendElement(pkg, titleEl);
     }
 
@@ -266,11 +273,13 @@ const renderEntries = (
       const datesEl = snippets.jobDates.cloneNode(true) as Element;
       const datesRun = firstChildByTag(datesEl, "w:r");
       if (datesRun) setRunText(pkg.documentDoc, datesRun, entry.dates);
+      // Only when there's no heading to carry the break instead.
+      if (shouldBreak && !entry.heading) setPageBreakBefore(datesEl);
       appendElement(pkg, datesEl);
     }
 
     renderMarkdownLite(pkg, snippets, entry.body);
-  }
+  });
 };
 
 // All items on one line, separated by a plain-text divider — each item is
@@ -322,11 +331,37 @@ const renderTags = (
   }
 };
 
+// All pairs on one line, "label: value" each, separated by a plain-text
+// divider — matches renderHorizontalList's shape, but pairs have never had
+// markdown-lite formatting (always a single plain run), so this stays
+// plain text too rather than going through parseInline.
+const renderHorizontalPairs = (
+  pkg: DocxPackage,
+  snippets: Snippets,
+  pairs: Pair[],
+): void => {
+  const el = snippets.bodyParagraph.cloneNode(true) as Element;
+  clearRuns(el);
+  pairs.forEach((pair, index) => {
+    if (index > 0) {
+      el.appendChild(newRun(pkg.documentDoc, " • ", BODY_STYLE));
+    }
+    el.appendChild(
+      newRun(pkg.documentDoc, `${pair.left}: ${pair.right}`, BODY_STYLE),
+    );
+  });
+  appendElement(pkg, el);
+};
+
 const renderPairs = (
   pkg: DocxPackage,
   snippets: Snippets,
   section: PairsSection,
 ): void => {
+  if (section.layout === "horizontal") {
+    renderHorizontalPairs(pkg, snippets, section.pairs);
+    return;
+  }
   for (const pair of section.pairs) {
     const el = snippets.bodyParagraph.cloneNode(true) as Element;
     const run = firstChildByTag(el, "w:r");
@@ -529,7 +564,14 @@ export const buildResumeDocument = async (
       setRunColor(headingRun, profile.header.secondaryColor);
     }
     setBottomBorder(headingEl, profile.header.secondaryColor);
-    if (section.forcePageBreak) setPageBreakBefore(headingEl);
+    // Entries sections have no section-level forcePageBreak of their own —
+    // breaking on the section's first entry is what moves the heading too
+    // (see entrySchema and renderEntries's matching skip of index 0).
+    const breakBeforeHeading =
+      section.type === "entries"
+        ? (section.entries[0]?.forcePageBreak ?? false)
+        : section.forcePageBreak;
+    if (breakBeforeHeading) setPageBreakBefore(headingEl);
     appendElement(pkg, headingEl);
 
     renderSectionBody(pkg, snippets, section);

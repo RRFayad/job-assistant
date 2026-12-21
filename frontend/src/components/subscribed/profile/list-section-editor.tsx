@@ -1,14 +1,19 @@
 "use client";
 
-import { XIcon } from "lucide-react";
+import { EyeIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ListSection } from "@/types/profile";
 import { tw } from "@/lib/utils";
 
-import { iconButtonClass } from "./editor-field-styles";
+import {
+  iconButtonClass,
+  previewBoxClass,
+  previewLabelClass,
+} from "./editor-field-styles";
 import { renderMarkdownLite } from "./markdown-lite";
+import { PreviewToggleButton } from "./preview-toggle-button";
 import { RichTextField } from "./rich-text-field";
 
 type ListSectionEditorProps = {
@@ -19,12 +24,9 @@ type ListSectionEditorProps = {
 const styles = {
   layoutRow: tw("mb-3 flex items-center gap-2"),
   layoutLabel: tw("text-xs font-medium text-muted-foreground"),
-  preview: tw(
-    "mb-3 rounded-md border border-dashed bg-muted/30 p-2 text-sm leading-relaxed [&_p]:inline",
-  ),
-  previewLabel: tw(
-    "mb-1 block text-[10px] font-medium tracking-wide text-muted-foreground uppercase",
-  ),
+  previewToggle: tw("ml-auto"),
+  preview: tw(`${previewBoxClass} mb-3 [&_p]:inline`),
+  previewLabel: previewLabelClass,
   itemRow: tw("mt-3 flex items-start gap-2 first:mt-0"),
   field: tw("flex-1"),
   iconButton: iconButtonClass,
@@ -43,6 +45,7 @@ export const ListSectionEditor = ({
   const [keys, setKeys] = useState<string[]>(() =>
     section.items.map(() => crypto.randomUUID()),
   );
+  const [showPreview, setShowPreview] = useState(false);
 
   const updateItem = (index: number, value: string) => {
     onChange({
@@ -88,11 +91,21 @@ export const ListSectionEditor = ({
         >
           Horizontal
         </Button>
+        {section.layout === "horizontal" && (
+          <PreviewToggleButton
+            active={showPreview}
+            onToggle={() => setShowPreview((prev) => !prev)}
+            className={styles.previewToggle}
+          />
+        )}
       </div>
 
-      {section.layout === "horizontal" && section.items.some(Boolean) && (
+      {section.layout === "horizontal" && showPreview && (
         <div className={styles.preview}>
-          <span className={styles.previewLabel}>Export preview</span>
+          <p className={styles.previewLabel}>
+            <EyeIcon className="size-3" />
+            Export preview
+          </p>
           <span
             dangerouslySetInnerHTML={{
               __html: section.items

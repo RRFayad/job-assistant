@@ -1,10 +1,13 @@
-import type { Profile } from "@app/shared/schemas";
+import type { ListSection, Profile, TextSection } from "@app/shared/schemas";
 import { DOMParser } from "@xmldom/xmldom";
 import type { Element } from "@xmldom/xmldom";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
-import { buildExportFilename, buildResumeDocument } from "./docx-export";
+import {
+  buildExportFilename,
+  buildResumeDocument,
+} from "../../../src/profile/docx-export/docx-export";
 
 // A small solid-color PNG (400x300), inlined rather than read from a fixture
 // file — avoids path resolution relative to a cwd that differs between test
@@ -62,13 +65,13 @@ const fullProfile: Profile = {
       id: "s2",
       type: "entries",
       title: "Experience",
-      forcePageBreak: false,
       entries: [
         {
           id: "e1",
           heading: "Staff Engineer, Acme",
           dates: "2022 - Present",
           body: "Owned the platform roadmap.",
+          forcePageBreak: false,
         },
       ],
     },
@@ -93,6 +96,7 @@ const fullProfile: Profile = {
       title: "Education",
       forcePageBreak: false,
       pairs: [{ id: "p1", left: "BSc CS", right: "2018" }],
+      layout: "vertical",
     },
   ],
 };
@@ -206,12 +210,42 @@ describe("buildResumeDocument", () => {
     expect(boldRun?.getElementsByTagName("w:b")).toHaveLength(1);
   });
 
+  it("renders a horizontal Pairs section's pairs on one line", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "pairs",
+          title: "Languages",
+          forcePageBreak: false,
+          pairs: [
+            { id: "p1", left: "English", right: "Fluent" },
+            { id: "p2", left: "Portuguese", right: "Native" },
+          ],
+          layout: "horizontal",
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const pairsParagraphs = paragraphs.filter((p) =>
+      textOf(p).includes("Fluent"),
+    );
+    // Both pairs landed in a single paragraph, not one line each.
+    expect(pairsParagraphs).toHaveLength(1);
+    expect(textOf(pairsParagraphs[0])).toBe(
+      "English: Fluent • Portuguese: Native",
+    );
+  });
+
   it("inserts a page break before a flagged section's heading only", async () => {
     const profile: Profile = {
       ...fullProfile,
       sections: [
-        { ...fullProfile.sections[0]!, forcePageBreak: false },
-        { ...fullProfile.sections[1]!, forcePageBreak: true },
+        { ...(fullProfile.sections[0] as TextSection), forcePageBreak: false },
+        { ...(fullProfile.sections[2] as ListSection), forcePageBreak: true },
       ],
     };
     const buffer = await buildResumeDocument(profile);
@@ -229,6 +263,112 @@ describe("buildResumeDocument", () => {
     expect(
       flaggedHeading.getElementsByTagName("w:pageBreakBefore"),
     ).toHaveLength(1);
+  });
+
+  it("entries: a break on the first entry also moves the section heading", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "entries",
+          title: "Experience",
+          entries: [
+            {
+              id: "e1",
+              heading: "Staff Engineer, Acme",
+              dates: "2022 - Present",
+              body: "Owned the platform roadmap.",
+              forcePageBreak: true,
+            },
+            {
+              id: "e2",
+              heading: "Engineer, Acme",
+              dates: "2019 - 2022",
+              body: "Shipped features.",
+              forcePageBreak: false,
+            },
+          ],
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const heading = paragraphs.find((p) => textOf(p) === "Experience")!;
+    const firstEntry = paragraphs.find(
+      (p) => textOf(p) === "Staff Engineer, Acme",
+    )!;
+    const secondEntry = paragraphs.find((p) => textOf(p) === "Engineer, Acme")!;
+
+    expect(heading.getElementsByTagName("w:pageBreakBefore")).toHaveLength(1);
+    // Not duplicated onto the entry itself — that would insert a second,
+    // blank page before the same content.
+    expect(firstEntry.getElementsByTagName("w:pageBreakBefore")).toHaveLength(
+      0,
+    );
+    expect(secondEntry.getElementsByTagName("w:pageBreakBefore")).toHaveLength(
+      0,
+    );
+  });
+
+  it("entries: a break on a later entry moves only that entry, not the heading", async () => {
+    const profile: Profile = {
+      ...fullProfile,
+      sections: [
+        {
+          id: "s1",
+          type: "entries",
+          title: "Experience",
+          entries: [
+            {
+              id: "e1",
+              heading: "Staff Engineer, Acme",
+              dates: "2022 - Present",
+              body: "Owned the platform roadmap.",
+              forcePageBreak: false,
+            },
+            {
+              id: "e2",
+              heading: "Engineer, Acme",
+              dates: "2019 - 2022",
+              body: "Shipped features.",
+              forcePageBreak: true,
+            },
+          ],
+        },
+      ],
+    };
+    const buffer = await buildResumeDocument(profile);
+    const paragraphs = await bodyParagraphsOf(buffer);
+
+    const heading = paragraphs.find((p) => textOf(p) === "Experience")!;
+    const firstEntry = paragraphs.find(
+      (p) => textOf(p) === "Staff Engineer, Acme",
+    )!;
+    const secondEntry = paragraphs.find((p) => textOf(p) === "Engineer, Acme")!;
+
+    expect(heading.getElementsByTagName("w:pageBreakBefore")).toHaveLength(0);
+    expect(firstEntry.getElementsByTagName("w:pageBreakBefore")).toHaveLength(
+      0,
+    );
+    expect(secondEntry.getElementsByTagName("w:pageBreakBefore")).toHaveLength(
+      1,
+    );
+  });
+
+  it("stops Word from justifying lines that end in a manual line break", async () => {
+    const buffer = await buildResumeDocument(fullProfile);
+    const zip = await JSZip.loadAsync(buffer);
+    const settingsXml = await zip.file("word/settings.xml")!.async("string");
+    const settings = new DOMParser().parseFromString(settingsXml, "text/xml");
+
+    const compat = settings.getElementsByTagName("w:compat")[0]!;
+    const firstChild = Array.from(compat.childNodes).find(
+      (n): n is Element => n.nodeType === 1,
+    );
+    // First, since boolean compat flags precede w:compatSetting in the schema.
+    expect(firstChild?.tagName).toBe("w:doNotExpandShiftReturn");
   });
 
   it("renders a soft break as a literal line break within the same paragraph", async () => {

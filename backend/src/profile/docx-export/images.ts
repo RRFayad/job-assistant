@@ -63,8 +63,32 @@ export const cropAndResizePicture = async (
   const outWidth = Math.round((targetCx / EMU_PER_INCH) * PICTURE_EXPORT_DPI);
   const outHeight = Math.round((targetCy / EMU_PER_INCH) * PICTURE_EXPORT_DPI);
 
-  return pipeline
+  const resized = await pipeline
     .resize(outWidth, outHeight, { kernel: "lanczos3" })
-    .png()
     .toBuffer();
+
+  // The template's picture placeholder is a plain rectangle (prstGeom
+  // "rect", not an ellipse) — its circular look came entirely from the
+  // placeholder photo itself being pre-masked that way. A freshly
+  // cropped/resized upload has no such mask, so it would render as a plain
+  // square photo in a round-looking layout. Baking an ellipse mask in here
+  // (not in the frontend's CSS-only `rounded-full` preview) reproduces that
+  // same look for any photo, and flattening again afterward turns the
+  // mask's new transparency into a white surround instead of leaving it
+  // transparent (which Word would otherwise show as whatever is behind it).
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${outWidth}" height="${outHeight}">` +
+      `<ellipse cx="${outWidth / 2}" cy="${outHeight / 2}" rx="${outWidth / 2}" ry="${outHeight / 2}" fill="#fff"/>` +
+      `</svg>`,
+  );
+
+  // Two separate sharp() instances, not one chained pipeline: sharp doesn't
+  // re-run flatten against composite's own output within a single chain, so
+  // flatten here would silently no-op, leaving the masked-out area
+  // transparent instead of white.
+  const masked = await sharp(resized)
+    .composite([{ input: mask, blend: "dest-in" }])
+    .toBuffer();
+
+  return sharp(masked).flatten({ background: "#ffffff" }).png().toBuffer();
 };

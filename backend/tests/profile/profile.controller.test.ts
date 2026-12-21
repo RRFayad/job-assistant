@@ -2,12 +2,12 @@ import type { MultipartFile } from "@fastify/multipart";
 import type { FastifyReply } from "fastify";
 import { describe, expect, it, vi } from "vitest";
 
-import { HttpError } from "../errors";
+import { HttpError } from "../../src/errors";
 import {
   extractProfileHandler,
   getProfilesHandler,
   saveProfileHandler,
-} from "./profile.controller";
+} from "../../src/profile/profile.controller";
 
 const fakeReply = (): FastifyReply => {
   const reply = {

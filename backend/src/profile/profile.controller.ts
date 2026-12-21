@@ -101,13 +101,13 @@ export const extractProfileHandler = async (
         id: crypto.randomUUID(),
         type: "entries",
         title: "Experience",
-        forcePageBreak: false,
         entries: [
           {
             id: crypto.randomUUID(),
             heading: "Senior Product Manager, Globex Inc",
             dates: "2021 - Present",
             body: "Owned the roadmap for a B2B SaaS platform.",
+            forcePageBreak: false,
           },
         ],
       },

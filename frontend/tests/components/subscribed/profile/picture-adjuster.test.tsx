@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { PictureAdjuster } from "./picture-adjuster";
+import { PictureAdjuster } from "../../../../src/components/subscribed/profile/picture-adjuster";
 
 const PICTURE = "data:image/png;base64,AAAA";
 
@@ -47,8 +47,10 @@ describe("PictureAdjuster", () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const [first] = onChange.mock.calls[0]!;
-    expect(first.offsetX).toBeGreaterThan(0);
-    expect(first.offsetY).toBeLessThan(0);
+    // Dragging right/up moves the photo with the cursor, revealing more of
+    // its left/bottom — the opposite of the raw offset direction.
+    expect(first.offsetX).toBeLessThan(0);
+    expect(first.offsetY).toBeGreaterThan(0);
 
     // The parent re-renders with the new adjustment, as the real form does.
     rerender(
@@ -79,7 +81,7 @@ describe("PictureAdjuster", () => {
     fireEvent.pointerDown(frame, { pointerId: 1 });
     fireEvent.pointerMove(frame, {
       pointerId: 1,
-      movementX: 10_000,
+      movementX: -10_000,
       movementY: 0,
     });
 

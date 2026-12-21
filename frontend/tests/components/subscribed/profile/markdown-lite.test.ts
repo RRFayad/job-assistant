@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderMarkdownLite } from "./markdown-lite";
+import { renderMarkdownLite } from "../../../../src/components/subscribed/profile/markdown-lite";
 
 describe("renderMarkdownLite", () => {
   it("renders bold text", () => {
@@ -33,9 +33,15 @@ describe("renderMarkdownLite", () => {
     );
   });
 
-  it("separates bullet groups from surrounding paragraphs", () => {
-    expect(renderMarkdownLite("intro\n- one\n- two\noutro")).toBe(
+  it("separates bullet groups from surrounding paragraphs when a blank line follows", () => {
+    expect(renderMarkdownLite("intro\n- one\n- two\n\noutro")).toBe(
       "<p>intro</p><ul><li>one</li><li>two</li></ul><p>outro</p>",
+    );
+  });
+
+  it("without a blank line, continues the last bullet instead of starting a new paragraph", () => {
+    expect(renderMarkdownLite("- one\ncontinued")).toBe(
+      "<ul><li>one<br>continued</li></ul>",
     );
   });
 
@@ -53,6 +59,16 @@ describe("renderMarkdownLite", () => {
 
   it("skips blank lines", () => {
     expect(renderMarkdownLite("one\n\ntwo")).toBe("<p>one</p><p>two</p>");
+  });
+
+  it("continues a plain paragraph on a single newline, like a bullet", () => {
+    expect(renderMarkdownLite("one\ntwo")).toBe("<p>one<br>two</p>");
+  });
+
+  it("starts a bullet list right after a paragraph without a blank line", () => {
+    expect(renderMarkdownLite("intro\n- one")).toBe(
+      "<p>intro</p><ul><li>one</li></ul>",
+    );
   });
 
   it("preserves a URL containing a nested parenthesis", () => {

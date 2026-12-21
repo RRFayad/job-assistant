@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { parseBlocks, parseInline } from "./markdown-lite";
+import {
+  parseBlocks,
+  parseInline,
+} from "../../../src/profile/docx-export/markdown-lite";
 
 describe("parseInline", () => {
   it("parses bold", () => {
@@ -92,11 +95,17 @@ describe("parseBlocks", () => {
     ]);
   });
 
-  it("separates bullet groups from surrounding paragraphs", () => {
-    expect(parseBlocks("intro\n- one\n- two\noutro")).toEqual([
+  it("separates bullet groups from surrounding paragraphs when a blank line follows", () => {
+    expect(parseBlocks("intro\n- one\n- two\n\noutro")).toEqual([
       { kind: "paragraph", lines: ["intro"] },
       { kind: "bullet_list", lines: ["one", "two"] },
       { kind: "paragraph", lines: ["outro"] },
+    ]);
+  });
+
+  it("without a blank line, continues the last bullet instead of starting a new paragraph", () => {
+    expect(parseBlocks("- one\ncontinued")).toEqual([
+      { kind: "bullet_list", lines: ["one\ncontinued"] },
     ]);
   });
 
@@ -125,10 +134,16 @@ describe("parseBlocks", () => {
     ]);
   });
 
-  it("does not soft-break a line with no trailing backslash", () => {
+  it("continues a plain paragraph on a single newline, like a bullet", () => {
     expect(parseBlocks("one\ntwo")).toEqual([
-      { kind: "paragraph", lines: ["one"] },
-      { kind: "paragraph", lines: ["two"] },
+      { kind: "paragraph", lines: ["one\ntwo"] },
+    ]);
+  });
+
+  it("starts a bullet list right after a paragraph without a blank line", () => {
+    expect(parseBlocks("intro\n- one")).toEqual([
+      { kind: "paragraph", lines: ["intro"] },
+      { kind: "bullet_list", lines: ["one"] },
     ]);
   });
 });

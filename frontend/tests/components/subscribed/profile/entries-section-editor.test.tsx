@@ -3,20 +3,26 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { EntriesSection } from "@/types/profile";
 
-import { EntriesSectionEditor } from "./entries-section-editor";
+import { EntriesSectionEditor } from "../../../../src/components/subscribed/profile/entries-section-editor";
 
 const section: EntriesSection = {
   id: "s1",
   type: "entries",
   title: "Experience",
-  forcePageBreak: false,
   entries: [
-    { id: "e1", heading: "Engineer, Acme", dates: "2020 - 2022", body: "" },
+    {
+      id: "e1",
+      heading: "Engineer, Acme",
+      dates: "2020 - 2022",
+      body: "",
+      forcePageBreak: false,
+    },
     {
       id: "e2",
       heading: "Senior Engineer, Acme",
       dates: "2022 - Present",
       body: "",
+      forcePageBreak: false,
     },
   ],
 };
@@ -87,6 +93,47 @@ describe("EntriesSectionEditor", () => {
     expect(onChange).toHaveBeenCalledWith({
       ...section,
       entries: [section.entries[1]],
+    });
+  });
+
+  it("labels the first entry's page-break toggle as the whole section, others as just that entry", () => {
+    const onChange = vi.fn();
+    render(
+      <EntriesSectionEditor
+        section={section}
+        accentColor="#2f8f7a"
+        onChange={onChange}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Start this section on a new page" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Start this entry on a new page" }),
+    ).toBeDefined();
+  });
+
+  it("toggles only the clicked entry's forcePageBreak", () => {
+    const onChange = vi.fn();
+    render(
+      <EntriesSectionEditor
+        section={section}
+        accentColor="#2f8f7a"
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Start this entry on a new page" }),
+    );
+
+    expect(onChange).toHaveBeenCalledWith({
+      ...section,
+      entries: [
+        section.entries[0],
+        { ...section.entries[1], forcePageBreak: true },
+      ],
     });
   });
 });

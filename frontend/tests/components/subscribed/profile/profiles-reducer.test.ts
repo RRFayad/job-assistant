@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { Profile } from "@/types/profile";
 
-import { profilesReducer, type ProfilesState } from "./profiles-reducer";
+import {
+  profilesReducer,
+  type ProfilesState,
+} from "../../../../src/components/subscribed/profile/profiles-reducer";
 
 const makeProfile = (id: string, name: string): Profile => ({
   id,

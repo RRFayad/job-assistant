@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { TagsSection } from "@/types/profile";
 
-import { TagsSectionEditor } from "./tags-section-editor";
+import { TagsSectionEditor } from "../../../../src/components/subscribed/profile/tags-section-editor";
 
 const section: TagsSection = {
   id: "s1",

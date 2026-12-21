@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Profile } from "@/types/profile";
 
-import { fetchBackendData, saveBackendData } from "./client";
-import { fetchProfiles, saveProfile } from "./profile";
+import {
+  fetchBackendData,
+  saveBackendData,
+} from "../../../src/lib/backend/client";
+import { fetchProfiles, saveProfile } from "../../../src/lib/backend/profile";
 
-vi.mock("./client", () => ({
+vi.mock("../../../src/lib/backend/client", () => ({
   fetchBackendData: vi.fn(),
   saveBackendData: vi.fn(),
 }));
