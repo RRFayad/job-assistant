@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { wrapSelection } from "./wrap-selection";
+import { wrapSelection } from "../../../../src/components/subscribed/profile/wrap-selection";
 
 describe("wrapSelection", () => {
   it("wraps a plain selection with the marker", () => {

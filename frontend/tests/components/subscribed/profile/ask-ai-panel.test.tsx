@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fetchProfileSuggestion } from "@/lib/backend/profile";
 import type { SuggestionTarget } from "@/types/profile";
 
-import { AskAiPanel } from "./ask-ai-panel";
+import { AskAiPanel } from "../../../../src/components/subscribed/profile/ask-ai-panel";
 
 vi.mock("@/lib/backend/profile", () => ({
   fetchProfileSuggestion: vi.fn(),
@@ -13,7 +13,13 @@ vi.mock("@/lib/backend/profile", () => ({
 
 const textTarget = (body: string): SuggestionTarget => ({
   kind: "section",
-  section: { id: "s1", type: "text", title: "Summary", body },
+  section: {
+    id: "s1",
+    type: "text",
+    title: "Summary",
+    forcePageBreak: false,
+    body,
+  },
 });
 
 // AskAiPanel is mount-based — the parent (SectionShell/ProfileHeaderForm)

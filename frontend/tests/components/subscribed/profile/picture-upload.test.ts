@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readAndResizePicture } from "./picture-upload";
+import { readAndResizePicture } from "../../../../src/components/subscribed/profile/picture-upload";
 
 class FakeImage {
   width = 0;

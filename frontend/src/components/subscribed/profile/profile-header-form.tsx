@@ -10,12 +10,23 @@ import {
   SparklesIcon,
   XIcon,
 } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type Dispatch } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Dispatch,
+} from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { ProfileHeader, ProfileLink } from "@/types/profile";
+import type {
+  PictureAdjustment,
+  ProfileHeader,
+  ProfileLink,
+} from "@/types/profile";
 import { cn, tw } from "@/lib/utils";
 
 import { AskAiPanel } from "./ask-ai-panel";
@@ -24,6 +35,11 @@ import {
   iconButtonClass,
   underlineFieldClass,
 } from "./editor-field-styles";
+import {
+  picturePreviewStyle,
+  useImageNaturalSize,
+} from "./picture-crop-preview";
+import { PictureAdjuster } from "./picture-adjuster";
 import {
   MAX_PICTURE_UPLOAD_BYTES,
   readAndResizePicture,
@@ -77,14 +93,16 @@ const styles = {
   avatarButton: tw(
     "group relative z-10 -mt-11 flex size-22 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-4 border-card bg-muted text-muted-foreground shadow-sm",
   ),
-  avatarImg: tw("size-full object-cover"),
+  avatarImg: tw("size-full bg-no-repeat"),
   avatarOverlay: tw(
     "absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100",
   ),
   avatarOverlayLabel: tw("text-[10px] font-semibold"),
-  removePictureButton: tw(
-    "mt-2 cursor-pointer text-[11px] text-muted-foreground underline hover:text-foreground",
+  pictureActionsRow: tw("mt-2 flex items-center gap-3"),
+  pictureActionButton: tw(
+    "cursor-pointer text-[11px] text-muted-foreground underline hover:text-foreground",
   ),
+  adjustPanel: tw("mt-3 max-w-56 rounded-lg border bg-muted/30 p-3"),
   hiddenInput: tw("hidden"),
   identity: tw("mt-3.5"),
   nameInput: tw(`w-full ${underlineFieldClass} px-0 text-2xl font-medium`),
@@ -130,11 +148,68 @@ export const ProfileHeaderForm = ({
 }: ProfileHeaderFormProps) => {
   const [askAiOpen, setAskAiOpen] = useState(false);
   const [colorPanelOpen, setColorPanelOpen] = useState(false);
+  const [adjustPanelOpen, setAdjustPanelOpen] = useState(false);
   const pictureInputRef = useRef<HTMLInputElement>(null);
+  // Only the adjuster panel itself (not the whole "Remove photo"/"Adjust
+  // photo" row) counts as "inside" for the outside-click handler below —
+  // requiring a click past the whole row to cancel felt unintuitive.
+  const adjustPanelRef = useRef<HTMLDivElement>(null);
+  // The toggle button is excluded too, separately: it's what closes the
+  // panel on purpose (keeping the adjustment), so it must not also be
+  // treated as a click-away that reverts it.
+  const adjustToggleButtonRef = useRef<HTMLButtonElement>(null);
+  // The adjustment as it was when the panel was opened, to revert to if the
+  // user clicks away instead of confirming — there's otherwise no way to
+  // back out of a drag/zoom they don't like.
+  const pictureAdjustmentBeforeOpenRef = useRef<PictureAdjustment | null>(null);
+  const avatarNatural = useImageNaturalSize(header.picture ?? null);
 
-  const updateHeader = (patch: Partial<ProfileHeader>) => {
-    dispatch({ type: "UPDATE_HEADER", header: { ...header, ...patch } });
+  const updateHeader = useCallback(
+    (patch: Partial<ProfileHeader>) => {
+      dispatch({ type: "UPDATE_HEADER", header: { ...header, ...patch } });
+    },
+    [dispatch, header],
+  );
+
+  const openAdjustPanel = () => {
+    pictureAdjustmentBeforeOpenRef.current = header.pictureAdjustment;
+    setAdjustPanelOpen(true);
   };
+
+  const closeAdjustPanel = () => {
+    pictureAdjustmentBeforeOpenRef.current = null;
+    setAdjustPanelOpen(false);
+  };
+
+  // A click anywhere outside the picture controls cancels the in-progress
+  // adjustment (reverting to what it was before the panel opened) instead of
+  // leaving whatever half-finished drag/zoom was last applied.
+  useEffect(() => {
+    if (!adjustPanelOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        (adjustPanelRef.current?.contains(event.target) ||
+          adjustToggleButtonRef.current?.contains(event.target))
+      ) {
+        return;
+      }
+      if (pictureAdjustmentBeforeOpenRef.current) {
+        updateHeader({
+          pictureAdjustment: pictureAdjustmentBeforeOpenRef.current,
+        });
+      }
+      closeAdjustPanel();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+    // Re-subscribed on every `header` change (not just when the panel
+    // opens/closes) so a click-away reverts against the CURRENT header —
+    // including edits made to other fields while the panel stayed open —
+    // not a stale snapshot from when the panel first opened.
+  }, [adjustPanelOpen, updateHeader]);
 
   const handlePictureSelected = async (
     event: ChangeEvent<HTMLInputElement>,
@@ -150,7 +225,12 @@ export const ProfileHeaderForm = ({
 
     try {
       const resized = await readAndResizePicture(file);
-      updateHeader({ picture: resized });
+      // A new photo starts fresh — the old pan/zoom was calibrated for the
+      // photo it's replacing.
+      updateHeader({
+        picture: resized,
+        pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
+      });
     } catch {
       toast.error("Couldn't use that photo — try a different file.");
     }
@@ -295,10 +375,20 @@ export const ProfileHeaderForm = ({
           onClick={() => pictureInputRef.current?.click()}
         >
           {header.picture ? (
-            // A preview of a local data URL — next/image's optimization
-            // (CDN, srcset, lazy load) doesn't apply here.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={header.picture} alt="" className={styles.avatarImg} />
+            // A background-image, not an <img> — see picture-crop-preview.ts
+            // for why object-position/transform can't mirror the backend's
+            // crop the way picturePreviewStyle does.
+            <div
+              role="img"
+              aria-label="Profile photo"
+              className={styles.avatarImg}
+              style={{
+                backgroundImage: `url(${header.picture})`,
+                ...(avatarNatural
+                  ? picturePreviewStyle(avatarNatural, header.pictureAdjustment)
+                  : { backgroundSize: "cover", backgroundPosition: "center" }),
+              }}
+            />
           ) : (
             <ImageIcon className="size-6" />
           )}
@@ -317,13 +407,38 @@ export const ProfileHeaderForm = ({
           onChange={handlePictureSelected}
         />
         {header.picture && (
-          <button
-            type="button"
-            className={styles.removePictureButton}
-            onClick={() => updateHeader({ picture: null })}
-          >
-            Remove photo
-          </button>
+          <>
+            <div className={styles.pictureActionsRow}>
+              <button
+                type="button"
+                className={styles.pictureActionButton}
+                onClick={() => updateHeader({ picture: null })}
+              >
+                Remove photo
+              </button>
+              <button
+                ref={adjustToggleButtonRef}
+                type="button"
+                className={styles.pictureActionButton}
+                onClick={() =>
+                  adjustPanelOpen ? closeAdjustPanel() : openAdjustPanel()
+                }
+              >
+                {adjustPanelOpen ? "Done adjusting" : "Adjust photo"}
+              </button>
+            </div>
+            {adjustPanelOpen && (
+              <div ref={adjustPanelRef} className={styles.adjustPanel}>
+                <PictureAdjuster
+                  picture={header.picture}
+                  adjustment={header.pictureAdjustment}
+                  onChange={(pictureAdjustment) =>
+                    updateHeader({ pictureAdjustment })
+                  }
+                />
+              </div>
+            )}
+          </>
         )}
 
         <div className={styles.identity}>

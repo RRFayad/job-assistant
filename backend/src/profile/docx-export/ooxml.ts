@@ -15,6 +15,7 @@ import type { Document, Element } from "@xmldom/xmldom";
 const DOCUMENT_XML_PATH = "word/document.xml";
 const RELS_PATH = "word/_rels/document.xml.rels";
 const CONTENT_TYPES_PATH = "[Content_Types].xml";
+const SETTINGS_XML_PATH = "word/settings.xml";
 
 const IMAGE_RELATIONSHIP_TYPE =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
@@ -188,6 +189,27 @@ export const setBottomBorder = (
   pBdr.appendChild(bottom);
 };
 
+// A literal page break immediately before this paragraph — used to force a
+// section's heading (and its body right after) onto a fresh page instead of
+// risking a mid-section split. Call after setBottomBorder, if both apply to
+// the same heading: w:pageBreakBefore must precede w:pBdr in CT_PPrBase's
+// schema order, and inserting as the new first child does that correctly
+// only once pBdr already occupies that slot.
+export const setPageBreakBefore = (paragraphElement: Element): void => {
+  const doc = paragraphElement.ownerDocument!;
+
+  let pPr = paragraphElement.getElementsByTagName("w:pPr")[0] as
+    Element | undefined;
+  if (!pPr) {
+    pPr = doc.createElement("w:pPr");
+    paragraphElement.insertBefore(pPr, paragraphElement.firstChild);
+  }
+
+  if (pPr.getElementsByTagName("w:pageBreakBefore").length > 0) return;
+  const pageBreakBefore = doc.createElement("w:pageBreakBefore");
+  pPr.insertBefore(pageBreakBefore, pPr.firstChild);
+};
+
 // Mirrors _append_element: inserts before the body's trailing sectPr.
 export const appendElement = (pkg: DocxPackage, element: Element): void => {
   pkg.body.insertBefore(element, pkg.sectPr);
@@ -314,8 +336,33 @@ const ensurePngContentType = async (zip: JSZip): Promise<void> => {
   zip.file(CONTENT_TYPES_PATH, new XMLSerializer().serializeToString(doc));
 };
 
+// The template's body text is justified, and Word also justifies a line that
+// ends in a manual line break (w:br — what a soft break renders as), so a
+// short line like "Stack: TypeScript," gets its words pushed to opposite
+// margins. w:doNotExpandShiftReturn turns that off document-wide. It goes
+// first in w:compat: the boolean flags precede w:compatSetting entries in the
+// schema, and the template's w:compat holds only those.
+const disableLineBreakJustification = async (zip: JSZip): Promise<void> => {
+  const xml = await zip.file(SETTINGS_XML_PATH)?.async("string");
+  if (!xml) return;
+
+  const doc = parseXml(xml);
+  const compat = doc.getElementsByTagName("w:compat")[0];
+  if (!compat) return;
+  if (compat.getElementsByTagName("w:doNotExpandShiftReturn").length > 0) {
+    return;
+  }
+
+  compat.insertBefore(
+    doc.createElement("w:doNotExpandShiftReturn"),
+    compat.firstChild,
+  );
+  zip.file(SETTINGS_XML_PATH, new XMLSerializer().serializeToString(doc));
+};
+
 export const serializePackage = async (pkg: DocxPackage): Promise<Buffer> => {
   await ensurePngContentType(pkg.zip);
+  await disableLineBreakJustification(pkg.zip);
 
   pkg.zip.file(
     DOCUMENT_XML_PATH,

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { Profile } from "@/types/profile";
 
-import { profilesReducer, type ProfilesState } from "./profiles-reducer";
+import {
+  profilesReducer,
+  type ProfilesState,
+} from "../../../../src/components/subscribed/profile/profiles-reducer";
 
 const makeProfile = (id: string, name: string): Profile => ({
   id,
@@ -16,8 +19,17 @@ const makeProfile = (id: string, name: string): Profile => ({
     links: [],
     primaryColor: "#000000",
     secondaryColor: "#000000",
+    pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
   },
-  sections: [{ id: `${id}-s1`, type: "text", title: "Summary", body: "hi" }],
+  sections: [
+    {
+      id: `${id}-s1`,
+      type: "text",
+      title: "Summary",
+      forcePageBreak: false,
+      body: "hi",
+    },
+  ],
 });
 
 const oneProfileState: ProfilesState = {

@@ -1,11 +1,16 @@
 "use client";
 
-import { Trash2Icon } from "lucide-react";
+import { SeparatorHorizontalIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { EntriesSection } from "@/types/profile";
-import { tw } from "@/lib/utils";
+import { cn, tw } from "@/lib/utils";
 
 import {
   bareInputClass,
@@ -33,6 +38,13 @@ const styles = {
   ),
   bareInput: bareInputClass,
   iconButton: iconButtonClass,
+  iconButtonActive: tw("bg-muted text-foreground"),
+  // Has a visible text label, unlike the icon-only remove button next to
+  // it — deliberately, since the icon alone went unnoticed (this is an
+  // easy-to-miss option).
+  labeledButton: tw(
+    "flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground",
+  ),
   addButton: tw("mt-3"),
 };
 
@@ -41,6 +53,7 @@ const createEntry = (): Entry => ({
   heading: "",
   dates: "",
   body: "",
+  forcePageBreak: false,
 });
 
 export const EntriesSectionEditor = ({
@@ -70,7 +83,7 @@ export const EntriesSectionEditor = ({
 
   return (
     <>
-      {section.entries.map((entry) => (
+      {section.entries.map((entry, index) => (
         <div
           key={entry.id}
           className={styles.entryBlock}
@@ -86,6 +99,37 @@ export const EntriesSectionEditor = ({
                 updateEntry(entry.id, { heading: e.target.value })
               }
             />
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    className={cn(
+                      styles.labeledButton,
+                      entry.forcePageBreak && styles.iconButtonActive,
+                    )}
+                    aria-label={
+                      index === 0
+                        ? "Start this section on a new page"
+                        : "Start this entry on a new page"
+                    }
+                    onClick={() =>
+                      updateEntry(entry.id, {
+                        forcePageBreak: !entry.forcePageBreak,
+                      })
+                    }
+                  >
+                    <SeparatorHorizontalIcon className="size-3.5" />
+                    Page break
+                  </button>
+                }
+              />
+              <TooltipContent>
+                {index === 0
+                  ? "Start this section on a new page"
+                  : "Start this entry on a new page"}
+              </TooltipContent>
+            </Tooltip>
             <button
               type="button"
               className={styles.iconButton}

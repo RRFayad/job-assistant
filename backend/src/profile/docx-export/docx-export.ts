@@ -8,7 +8,9 @@ import { join } from "node:path";
 import type {
   EntriesSection,
   ListSection,
+  Pair,
   PairsSection,
+  PictureAdjustment,
   Profile,
   ProfileHeader,
   ProfileSection,
@@ -34,6 +36,7 @@ import {
   relateExternalHyperlink,
   serializePackage,
   setBottomBorder,
+  setPageBreakBefore,
   setParagraphText,
   setRunColor,
   setRunText,
@@ -142,6 +145,13 @@ const newRun = (
   return run;
 };
 
+const newLineBreak = (doc: Document, style: TextStyle): Element => {
+  const run = doc.createElement("w:r");
+  run.appendChild(runProperties(doc, style));
+  run.appendChild(doc.createElement("w:br"));
+  return run;
+};
+
 // @xmldom/xmldom has no native hyperlink support; this builds the
 // w:hyperlink element directly, mirroring the Word-documented low-level
 // approach python-docx itself uses.
@@ -198,6 +208,26 @@ const appendSegment = (
   );
 };
 
+// Appends one block's content (a paragraph's line, or one bullet's text) —
+// soft-break sub-lines (joined by "\n", see markdown-lite.ts's
+// mergeSoftBreaks) render as a literal line break within the same
+// paragraph, not a new one. Each sub-line is inline-parsed on its own so a
+// marker left unclosed in one can't bleed into the next.
+const appendBlockContent = (
+  pkg: DocxPackage,
+  element: Element,
+  content: string,
+): void => {
+  content.split("\n").forEach((subLine, index) => {
+    if (index > 0) {
+      element.appendChild(newLineBreak(pkg.documentDoc, BODY_STYLE));
+    }
+    for (const segment of parseInline(subLine)) {
+      appendSegment(pkg, element, segment, BODY_STYLE);
+    }
+  });
+};
+
 const renderMarkdownLite = (
   pkg: DocxPackage,
   snippets: Snippets,
@@ -208,17 +238,13 @@ const renderMarkdownLite = (
       for (const line of block.lines) {
         const el = snippets.bulletItem.cloneNode(true) as Element;
         clearRuns(el);
-        for (const segment of parseInline(line)) {
-          appendSegment(pkg, el, segment, BODY_STYLE);
-        }
+        appendBlockContent(pkg, el, line);
         appendElement(pkg, el);
       }
     } else {
       const el = snippets.bodyParagraph.cloneNode(true) as Element;
       clearRuns(el);
-      for (const segment of parseInline(block.lines[0])) {
-        appendSegment(pkg, el, segment, BODY_STYLE);
-      }
+      appendBlockContent(pkg, el, block.lines[0]);
       appendElement(pkg, el);
     }
   }
@@ -229,11 +255,17 @@ const renderEntries = (
   snippets: Snippets,
   section: EntriesSection,
 ): void => {
-  for (const entry of section.entries) {
+  section.entries.forEach((entry, index) => {
+    // Index 0's forcePageBreak already moved the section heading itself
+    // (see buildResumeDocument) — applying it again here would insert a
+    // second, blank page before this same entry.
+    const shouldBreak = index > 0 && entry.forcePageBreak;
+
     if (entry.heading) {
       const titleEl = snippets.jobTitle.cloneNode(true) as Element;
       const titleRun = firstChildByTag(titleEl, "w:r");
       if (titleRun) setRunText(pkg.documentDoc, titleRun, entry.heading);
+      if (shouldBreak) setPageBreakBefore(titleEl);
       appendElement(pkg, titleEl);
     }
 
@@ -241,11 +273,34 @@ const renderEntries = (
       const datesEl = snippets.jobDates.cloneNode(true) as Element;
       const datesRun = firstChildByTag(datesEl, "w:r");
       if (datesRun) setRunText(pkg.documentDoc, datesRun, entry.dates);
+      // Only when there's no heading to carry the break instead.
+      if (shouldBreak && !entry.heading) setPageBreakBefore(datesEl);
       appendElement(pkg, datesEl);
     }
 
     renderMarkdownLite(pkg, snippets, entry.body);
-  }
+  });
+};
+
+// All items on one line, separated by a plain-text divider — each item is
+// inline-parsed on its own (not joined into one string first) so a markdown
+// marker left unclosed in one item can't bleed into the next.
+const renderHorizontalList = (
+  pkg: DocxPackage,
+  snippets: Snippets,
+  items: string[],
+): void => {
+  const el = snippets.bodyParagraph.cloneNode(true) as Element;
+  clearRuns(el);
+  items.forEach((item, index) => {
+    if (index > 0) {
+      el.appendChild(newRun(pkg.documentDoc, " • ", BODY_STYLE));
+    }
+    for (const segment of parseInline(item)) {
+      appendSegment(pkg, el, segment, BODY_STYLE);
+    }
+  });
+  appendElement(pkg, el);
 };
 
 const renderList = (
@@ -253,6 +308,10 @@ const renderList = (
   snippets: Snippets,
   section: ListSection,
 ): void => {
+  if (section.layout === "horizontal") {
+    renderHorizontalList(pkg, snippets, section.items);
+    return;
+  }
   for (const item of section.items) {
     renderMarkdownLite(pkg, snippets, item);
   }
@@ -272,11 +331,37 @@ const renderTags = (
   }
 };
 
+// All pairs on one line, "label: value" each, separated by a plain-text
+// divider — matches renderHorizontalList's shape, but pairs have never had
+// markdown-lite formatting (always a single plain run), so this stays
+// plain text too rather than going through parseInline.
+const renderHorizontalPairs = (
+  pkg: DocxPackage,
+  snippets: Snippets,
+  pairs: Pair[],
+): void => {
+  const el = snippets.bodyParagraph.cloneNode(true) as Element;
+  clearRuns(el);
+  pairs.forEach((pair, index) => {
+    if (index > 0) {
+      el.appendChild(newRun(pkg.documentDoc, " • ", BODY_STYLE));
+    }
+    el.appendChild(
+      newRun(pkg.documentDoc, `${pair.left}: ${pair.right}`, BODY_STYLE),
+    );
+  });
+  appendElement(pkg, el);
+};
+
 const renderPairs = (
   pkg: DocxPackage,
   snippets: Snippets,
   section: PairsSection,
 ): void => {
+  if (section.layout === "horizontal") {
+    renderHorizontalPairs(pkg, snippets, section.pairs);
+    return;
+  }
   for (const pair of section.pairs) {
     const el = snippets.bodyParagraph.cloneNode(true) as Element;
     const run = firstChildByTag(el, "w:r");
@@ -313,6 +398,7 @@ const embedPicture = async (
   pkg: DocxPackage,
   tableElement: Element,
   dataUrl: string,
+  adjustment: PictureAdjustment,
 ): Promise<void> => {
   const drawing = tableElement.getElementsByTagName("w:drawing")[0];
   const extent = drawing.getElementsByTagName("wp:extent")[0];
@@ -323,6 +409,7 @@ const embedPicture = async (
     decodePictureDataUrl(dataUrl),
     targetCx,
     targetCy,
+    adjustment,
   );
   const rId = addImageRelationship(pkg, pngBytes);
 
@@ -412,7 +499,7 @@ const buildHeader = async (
 
   if (header.picture) {
     tableEl = snippets.headerTableWithPicture.cloneNode(true) as Element;
-    await embedPicture(pkg, tableEl, header.picture);
+    await embedPicture(pkg, tableEl, header.picture, header.pictureAdjustment);
     hasPicture = true;
   } else {
     tableEl = snippets.headerTableNoPicture.cloneNode(true) as Element;
@@ -477,6 +564,14 @@ export const buildResumeDocument = async (
       setRunColor(headingRun, profile.header.secondaryColor);
     }
     setBottomBorder(headingEl, profile.header.secondaryColor);
+    // Entries sections have no section-level forcePageBreak of their own —
+    // breaking on the section's first entry is what moves the heading too
+    // (see entrySchema and renderEntries's matching skip of index 0).
+    const breakBeforeHeading =
+      section.type === "entries"
+        ? (section.entries[0]?.forcePageBreak ?? false)
+        : section.forcePageBreak;
+    if (breakBeforeHeading) setPageBreakBefore(headingEl);
     appendElement(pkg, headingEl);
 
     renderSectionBody(pkg, snippets, section);

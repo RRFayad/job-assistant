@@ -81,6 +81,10 @@ These apply to every workspace.
 - Keep marketing components in `frontend/src/components/marketing/`,
   subscribed-app components in `frontend/src/components/subscribed/`, and
   theme components in `frontend/src/components/theme/`.
+- Tests live in `frontend/tests/`, mirroring `frontend/src/`'s structure
+  (`frontend/src/components/subscribed/profile/foo.tsx` →
+  `frontend/tests/components/subscribed/profile/foo.test.tsx`) — not
+  alongside the feature's own source file.
 
 ## Authentication and Billing
 
@@ -139,8 +143,10 @@ These apply to every workspace.
   `npm run dev -w @app/backend`, or run everything together via the root
   `npm run dev` (frontend, backend, and the Stripe/Clerk webhook tunnels).
 - CORS accepts only `FRONTEND_URL`; keep it aligned with the Next.js app URL.
-- Tests sit next to their feature (`backend/src/<feature>/<feature>.test.ts`)
-  and use the harness in `backend/src/testing/`: `startApi()` runs the real
+- Tests live in `backend/tests/`, mirroring `backend/src/`'s structure
+  (`backend/src/<feature>/<feature>.ts` → `backend/tests/<feature>/<feature>.test.ts`)
+  — not alongside the feature's own source file. The harness itself stays in
+  `backend/src/testing/` (it's not a test suite): `startApi()` runs the real
   app on a free port, `api.as(clerkId)` calls it over HTTP with axios, and
   `createUser`/`createSubscription` seed rows. Clerk is the only mock. They
   run against `app_test` on the local Docker Postgres (created and migrated
@@ -167,8 +173,9 @@ npm run check
 `backend/`'s tests (`npm test -w @app/backend`) start the real Fastify app
 and hit it over HTTP against a real database — they need a local Postgres
 running first: `docker compose up -d` (also runs automatically before
-`npm test`/`npm run check`, via the root `pretest` script). Requires Docker
-installed locally. The root `pretest` script skips this under CI (`if
+`npm test`/`npm run check`, via the root `pretest` script, and before
+`npm run dev`, via `predev` — so a closed Docker Desktop fails loudly up
+front instead of breaking sign-in later). Requires Docker installed locally. The root `pretest` script skips this under CI (`if
 (!process.env.CI) ...`) — `.github/workflows/ci.yml` provisions its own
 Postgres as a GitHub Actions service on the same port/credentials instead,
 and running `docker compose up -d` too would collide with it.

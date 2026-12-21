@@ -3,7 +3,6 @@
 import {
   BoldIcon,
   EyeIcon,
-  EyeOffIcon,
   ItalicIcon,
   LinkIcon,
   ListIcon,
@@ -14,7 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { tw } from "@/lib/utils";
 
+import { previewBoxClass, previewLabelClass } from "./editor-field-styles";
 import { renderMarkdownLite } from "./markdown-lite";
+import { PreviewToggleButton } from "./preview-toggle-button";
 import { wrapSelection } from "./wrap-selection";
 
 const MAX_HEIGHT_PX = 340;
@@ -32,13 +33,9 @@ const styles = {
   textarea: tw(
     "w-full resize-y rounded-md border bg-background px-2 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
   ),
-  preview: tw(
-    "rounded-md border border-dashed bg-muted/30 p-2 text-sm leading-relaxed [&_ul]:list-disc [&_ul]:pl-5",
-  ),
-  previewLabel: tw(
-    "mb-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase",
-  ),
-  bulletButton: tw("ml-1 text-xs"),
+  preview: tw(`${previewBoxClass} mb-1.5 [&_ul]:list-disc [&_ul]:pl-5`),
+  previewLabel: previewLabelClass,
+  labeledButton: tw("ml-1 text-xs"),
   previewToggle: tw("ml-auto"),
 };
 
@@ -200,26 +197,29 @@ export const RichTextField = ({
           type="button"
           variant="ghost"
           size="sm"
-          className={styles.bulletButton}
+          className={styles.labeledButton}
           onClick={insertBullet}
         >
           <ListIcon className={styles.icon} />+ Bullet
         </Button>
-        <Button
-          type="button"
-          variant={showPreview ? "secondary" : "ghost"}
-          size="icon-sm"
+        <PreviewToggleButton
+          active={showPreview}
+          onToggle={() => setShowPreview((prev) => !prev)}
           className={styles.previewToggle}
-          aria-label={showPreview ? "Hide preview" : "Show preview"}
-          onClick={() => setShowPreview((prev) => !prev)}
-        >
-          {showPreview ? (
-            <EyeOffIcon className={styles.icon} />
-          ) : (
-            <EyeIcon className={styles.icon} />
-          )}
-        </Button>
+        />
       </div>
+
+      {showPreview && (
+        <div className={styles.preview}>
+          <p className={styles.previewLabel}>
+            <EyeIcon className="size-3" />
+            Preview
+          </p>
+          <div
+            dangerouslySetInnerHTML={{ __html: renderMarkdownLite(value) }}
+          />
+        </div>
+      )}
 
       <textarea
         ref={textareaRef}
@@ -228,15 +228,6 @@ export const RichTextField = ({
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
-
-      {showPreview && (
-        <div className={styles.preview}>
-          <p className={styles.previewLabel}>Preview</p>
-          <div
-            dangerouslySetInnerHTML={{ __html: renderMarkdownLite(value) }}
-          />
-        </div>
-      )}
     </div>
   );
 };

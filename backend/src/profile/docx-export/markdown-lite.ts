@@ -13,6 +13,10 @@ export interface InlineSegment {
 
 export interface TextBlock {
   kind: "paragraph" | "bullet_list";
+  // One entry per paragraph (always length 1) or per bullet (one per
+  // bullet). An entry can itself contain embedded "\n"s — consecutive lines
+  // of the same paragraph/bullet (see parseBlocks) — which the renderer
+  // turns into literal line breaks within it, not new paragraphs.
   lines: string[];
 }
 
@@ -83,9 +87,42 @@ export const parseInline = (line: string): InlineSegment[] => {
   return segments;
 };
 
+// A line ending in a lone backslash is a soft break: it continues into the
+// next physical line (joined by a real "\n") instead of ending the block
+// there. A single newline already does that now (see parseBlocks), so the
+// marker is redundant — still parsed so content written with it keeps
+// rendering as a line break, not a literal backslash. One difference
+// remains: "\" before a blank line pulls that blank line into the block as
+// an empty line, where a plain blank line would end it. Operates on raw
+// physical lines, before bullet-prefix detection, so a soft-break-joined
+// block's own leading "- " (from its first physical line only) still
+// decides whether it's a bullet.
+const mergeSoftBreaks = (rawLines: string[]): string[] => {
+  const merged: string[] = [];
+  let current: string[] = [];
+
+  for (const rawLine of rawLines) {
+    if (rawLine.endsWith("\\")) {
+      current.push(rawLine.slice(0, -1));
+      continue;
+    }
+    current.push(rawLine);
+    merged.push(current.join("\n"));
+    current = [];
+  }
+  if (current.length > 0) merged.push(current.join("\n"));
+
+  return merged;
+};
+
+// A single newline continues the current block (paragraph or bullet) on a
+// new visual line; only a blank line ("double enter") ends it — the same
+// rule as standard Markdown. A "- " line still always starts a new bullet,
+// ending a paragraph in progress without needing a blank line first.
 export const parseBlocks = (text: string): TextBlock[] => {
   const blocks: TextBlock[] = [];
   let bulletBuffer: string[] = [];
+  let paragraphLines: string[] = [];
 
   const flushBullets = () => {
     if (bulletBuffer.length === 0) return;
@@ -93,18 +130,35 @@ export const parseBlocks = (text: string): TextBlock[] => {
     bulletBuffer = [];
   };
 
-  for (const line of text.split("\n")) {
+  const flushParagraph = () => {
+    if (paragraphLines.length === 0) return;
+    blocks.push({ kind: "paragraph", lines: [paragraphLines.join("\n")] });
+    paragraphLines = [];
+  };
+
+  for (const line of mergeSoftBreaks(text.split("\n"))) {
     if (line.startsWith("- ")) {
+      flushParagraph();
       bulletBuffer.push(line.slice(2));
       continue;
     }
 
-    flushBullets();
-    if (line.trim().length > 0) {
-      blocks.push({ kind: "paragraph", lines: [line] });
+    if (line.trim().length === 0) {
+      flushBullets();
+      flushParagraph();
+      continue;
     }
+
+    if (bulletBuffer.length > 0) {
+      const lastIndex = bulletBuffer.length - 1;
+      bulletBuffer[lastIndex] = `${bulletBuffer[lastIndex]}\n${line}`;
+      continue;
+    }
+
+    paragraphLines.push(line);
   }
   flushBullets();
+  flushParagraph();
 
   return blocks;
 };

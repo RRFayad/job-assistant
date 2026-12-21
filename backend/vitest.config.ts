@@ -4,7 +4,7 @@ import { TEST_DATABASE_URL } from "./src/testing/test-env.ts";
 
 export default defineConfig({
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["tests/**/*.test.ts"],
     globalSetup: ["src/testing/global-setup.ts"],
     setupFiles: ["src/testing/setup.ts"],
     env: {

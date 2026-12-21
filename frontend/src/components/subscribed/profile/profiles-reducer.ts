@@ -1,4 +1,4 @@
-import type { Profile } from "@/types/profile";
+import { DEFAULT_PICTURE_ADJUSTMENT, type Profile } from "@/types/profile";
 
 import { profileReducer, type ProfileAction } from "./profile-reducer";
 
@@ -49,6 +49,7 @@ const createBlankProfile = (existingNames: string[]): Profile => ({
     links: [],
     primaryColor: "#000000",
     secondaryColor: "#000000",
+    pictureAdjustment: DEFAULT_PICTURE_ADJUSTMENT,
   },
   sections: [],
 });

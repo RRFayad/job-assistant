@@ -87,12 +87,14 @@ export const extractProfileHandler = async (
       ],
       primaryColor: "#059669",
       secondaryColor: "#d97706",
+      pictureAdjustment: { zoom: 1, offsetX: 0, offsetY: 0 },
     },
     sections: [
       {
         id: crypto.randomUUID(),
         type: "text",
         title: "Summary",
+        forcePageBreak: false,
         body: "Product Manager with **6 years** of experience leading cross-functional teams from discovery to launch.",
       },
       {
@@ -105,6 +107,7 @@ export const extractProfileHandler = async (
             heading: "Senior Product Manager, Globex Inc",
             dates: "2021 - Present",
             body: "Owned the roadmap for a B2B SaaS platform.",
+            forcePageBreak: false,
           },
         ],
       },

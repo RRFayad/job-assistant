@@ -3,16 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PairsSection } from "@/types/profile";
 
-import { PairsSectionEditor } from "./pairs-section-editor";
+import { PairsSectionEditor } from "../../../../src/components/subscribed/profile/pairs-section-editor";
 
 const section: PairsSection = {
   id: "s1",
   type: "pairs",
   title: "Languages",
+  forcePageBreak: false,
   pairs: [
     { id: "p1", left: "Portuguese", right: "Native" },
     { id: "p2", left: "English", right: "Fluent" },
   ],
+  layout: "vertical",
 };
 
 describe("PairsSectionEditor", () => {
@@ -58,5 +60,39 @@ describe("PairsSectionEditor", () => {
       ...section,
       pairs: [section.pairs[1]],
     });
+  });
+
+  it("switches to horizontal layout when Horizontal is clicked", () => {
+    const onChange = vi.fn();
+    render(<PairsSectionEditor section={section} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Horizontal" }));
+
+    expect(onChange).toHaveBeenCalledWith({
+      ...section,
+      layout: "horizontal",
+    });
+  });
+
+  it("only offers a preview toggle in horizontal layout", () => {
+    render(<PairsSectionEditor section={section} onChange={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Show preview" })).toBeNull();
+  });
+
+  it("shows an export preview joining pairs with a divider, toggled by the eye button", () => {
+    render(
+      <PairsSectionEditor
+        section={{ ...section, layout: "horizontal" }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Export preview")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show preview" }));
+
+    const preview = screen.getByText("Export preview").parentElement;
+    expect(preview?.textContent).toBe(
+      "Export previewPortuguese: Native•English: Fluent",
+    );
   });
 });
