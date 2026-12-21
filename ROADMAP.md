@@ -1,47 +1,78 @@
 # Job Assistant — Product Roadmap
 
-Long-term direction for Job Assistant, kept separate from `CONTEXT.md` (established domain language) and `docs/adr/` (individual decisions already made). Everything past v1.1 is direction only — not specified, not scheduled, not scoped. Do not treat any of it as a requirement until it gets its own domain-modeling and scoping pass.
+Long-term direction, kept separate from `CONTEXT.md` (domain language) and `docs/adr/` (decisions made).
+
+- Past v1.0 → direction only: not specified, not scheduled.
+- Nothing here is a requirement until it gets its own domain-modeling and scoping pass.
+- The plan is revisited after each design pass and each sprint.
+
+## Product direction
+
+- **Candidate** → designed for tech roles first (the founder is the first real user); widens to any profession later.
+- **Goal** → personal tool + portfolio piece first → paid SaaS.
+- **Billing** → subscription required, with a free trial (~7 days). Free tier / pricing → designed before a public launch.
 
 ## v1.0 — Understand & Prepare (current)
 
-The core loop: Candidate creates a Profile (up to three) → paste a Job Opportunity URL → Match Assessment (what matches, what doesn't) → Candidate confirms intent to tailor → Tailored Resume. That's the whole v1.0 value: a grounded, tailored resume for a specific job, as lean and fast to ship as possible.
+Core loop: Profile → paste a Job Opportunity (URL, or its description text) → Match Assessment → Tailored Resume.
 
-See `CONTEXT.md` for the definitions of these terms and `docs/adr/0003-v1-scope-exclusions.md` for what's deliberately left out.
+- **Jobs** (home) → every assessed Job Opportunity is saved (ADR-0011).
+- **Match Assessment** → Requirements, Dealbreakers, Fit Level; Match Score computed by code (ADR-0014).
+- **"I have this"** on a missing Requirement → adds a Candidate Fact (ADR-0013).
+- **Tailored Resume** → AI edits proposed → accepted/rejected in the app → exported `.docx` (ADR-0012).
+- **About you** → Preferences + Candidate Facts.
+- **Profiles** → the existing editor, up to three.
 
-## Deferred from v1.0 (not yet scheduled)
+### Sprints (1 week each)
 
-Two pieces explored in real depth during domain modeling, then deliberately cut to keep v1.0 lean — see [ADR-0008](./docs/adr/0008-cut-application-tracking-and-cover-letter-from-v1.md):
+| #   | Sprint           | Delivers                                                               |
+| --- | ---------------- | ---------------------------------------------------------------------- |
+| 1   | Jobs             | Paste URL / description → Job Opportunity snapshot → Jobs list         |
+| 2   | Match Assessment | Requirements → Match Score → Fit Level; "I have this" → Candidate Fact |
+| 3   | Tailored Resume  | Proposed edits → accept/reject → frozen copy → export                  |
+| 4   | About you        | Preferences + Candidate Facts pages                                    |
+| 5   | Onboarding       | Real resume extraction (mocked today) → Preferences → first job        |
+| 6   | Release          | Free trial, polish, release to self + portfolio                        |
 
-- **Tailored Cover Letter** — a second artifact alongside the Tailored Resume, grounded in Candidate facts plus a "why this company" section. Needs its own dedicated conversational flow to do well; not a small addition. A related idea worth keeping so it isn't lost: an Email template (the message that accompanies a submitted application) as a sibling artifact, with both the Cover Letter and the Email template scoped **per-Profile** — each Profile keeps its own default tailoring baseline for both, the same way each Profile already keeps its own resume content. Undecided; needs its own domain-modeling and scoping pass alongside the conversational flow above.
-- **Application tracking** — a CRM-style status pipeline (Applied → Screening → Technical Interview(s) → Offer → Negotiation → outcome) with a Company entity and fields like salary range and follow-up dates. Cut entirely from v1.0, not merely postponed within it — nothing about it is assumed for later.
+- Order → riskiest first: the AI core loop runs on an existing Profile by sprint 3.
+- Each sprint → detailed prototype → docs touch-up → build.
 
-A likely near-term addition once Job Opportunity input exists: letting the Candidate correct a Match Assessment conversationally (e.g. "I don't have Jira listed but don't think it's needed" / "I have this skill, add it"). Per Grounding (ADR-0005), any such correction updates the relevant Profile, never the Tailored Resume directly — the same propose-then-accept pattern already built for the Profile's "Ask AI" assistant.
+### Not in v1.0
 
-## v1.1 — Apply (tentative, not yet scoped)
+- See ADR-0003 (browser automation, deep company research, outreach, multi-resume merging) and ADR-0008 (Application tracking, Cover Letter).
+- Company size in Preferences → needs a Company lookup; arrives with Discover.
 
-The intended first major post-v1 feature: a Chrome extension that reduces friction on the actual application step. Direction, not a spec:
+## v1.1 — Discover
 
-- Open the real application page
-- Inspect the application form's fields
-- Resolve known factual answers from the Candidate's Profile
+- Job search across sources, ranked by Match Score against the Candidate's Profiles and Preferences.
+- A **Recommended** tab next to the Candidate's own jobs (to confirm in design).
+- Needs: search criteria (role titles, locations, remote/onsite) and a job source. LinkedIn has no API and forbids scraping → candidates: job-search APIs (Adzuna, JSearch) or company job boards (Greenhouse, Lever, Ashby). Research before scoping.
+
+## v1.2 — Apply (Chrome extension)
+
+Direction, not a spec:
+
+- Open the real application page; inspect its form fields
+- Resolve known answers from the Profile and Candidate Facts (form answers like notice period and work authorization become Candidate Facts here)
 - Generate grounded, job-specific answers where AI is useful
 - Flag unknown or ambiguous answers for the Candidate
-- Fill the form and attach the appropriate Tailored Resume
-- Stop before submission — the Candidate reviews and submits manually
-
-Exact scope and implementation are undecided until this gets its own scoping pass.
+- Fill the form and attach the right Tailored Resume
+- Stop before submission → the Candidate reviews and submits
 
 ## Later directions (vision only)
 
-No scope, no requirements — named here so the v1.0 exclusions in `docs/adr/0003-v1-scope-exclusions.md` aren't mistaken for "not planned":
-
-- **Research** — deeper Company research beyond v1.0's basic firmographic facts
-- **Connect** — find relevant people at the Company (e.g. Apollo/Snov.io or similar)
-- **Outreach** — assist with personalized email/LinkedIn outreach, grounded in Candidate, Job Opportunity, and Company facts
-- **Follow Up** — track follow-up dates, suggest follow-ups, using Application/contact history as context
-- **Discover** — help discover Job Opportunities across multiple sources, matched/ranked against the Candidate's Profiles and Preferences
-- **Interview** — assist with interview preparation using the Candidate Profile, Job Opportunity, Company context, and Application history
+| Direction                          | Idea                                                                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cover Letter**                   | Second artifact next to the Tailored Resume, with a "why this company" section; needs its own conversational flow. Possibly a sibling Email template; both per-Profile |
+| **Interview prep**                 | Mock interviews, technical quizzes, using Profile + Job Opportunity                                                                                                    |
+| **Voice interview**                | A spoken "get to know you" session that proposes Candidate Facts and soft skills; shares voice tech with Interview prep                                                |
+| **Inbox**                          | A Candidate email address for applications → recruiter replies tracked automatically, without a manual CRM. Costly (deliverability, privacy); to be decided            |
+| **Application tracking**           | Status pipeline + Company entity, cut by ADR-0008; might come back via Inbox                                                                                           |
+| **Research**                       | Deeper Company research beyond basic firmographic facts                                                                                                                |
+| **Connect / Outreach / Follow Up** | Find people at the Company, grounded outreach, follow-up suggestions                                                                                                   |
 
 ## Standing principle
 
-AI helps the Candidate understand, prepare, and eventually execute the job-search workflow, but important factual claims must remain grounded (`docs/adr/0005-grounding-principle-fetched-sources-only.md`), and consequential actions preserve human control. AI suggestions never silently overwrite stored data — every suggestion is a proposal the Candidate explicitly accepts, whether that's Track Changes on a document (`docs/adr/0004-track-changes-default-for-tailored-documents.md`) or a suggestion from the Profile's "Ask AI" assistant (`docs/adr/0006-ai-suggestions-never-silently-overwrite-data.md`). In particular, v1.1 browser automation stops before final application submission — the Candidate remains responsible for reviewing and submitting the application.
+- Factual claims stay grounded → Profile, Candidate Facts, Job Opportunity (ADR-0005, ADR-0013).
+- AI never silently overwrites stored data → every suggestion is a proposal the Candidate accepts (ADR-0006, ADR-0012).
+- Consequential actions stay human → browser automation stops before submission.
