@@ -1,0 +1,9 @@
+# Tailored Resume is a frozen Profile copy, reviewed in the app first
+
+**Supersedes:** [0004](./0004-track-changes-default-for-tailored-documents.md).
+
+ADR-0004 delivered AI-tailored documents as Word files with Track Changes on, so the Candidate reviewed the AI's edits inside Word. We move review into the app instead: the AI's edits arrive as proposals the Candidate accepts or rejects one by one (the same pattern as the Profile's "Ask AI", ADR-0006), and the result exports as a clean `.docx`, with Track Changes as an option rather than the default.
+
+- Why: works without Word, keeps the whole loop inside the product, and reuses the existing editor and export.
+- Data shape: a Tailored Resume is a copy of one Profile, frozen when tailoring starts, plus the accepted edits. It belongs to its Job Opportunity, is editable in the Profile editor, and never flows back to the Profile — so later Profile edits can't change a resume already sent. Corrections to the Candidate's real facts go to the Profile or Candidate Facts instead.
+- Status of the data shape: working assumption, to be confirmed in the Tailored Resume sprint's prototype.
