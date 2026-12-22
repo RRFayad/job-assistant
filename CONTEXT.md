@@ -13,15 +13,19 @@ The job-seeker using the platform to search for and apply to roles. Distinct fro
 _Avoid_: User (in domain context), applicant, job seeker
 
 **Profile**:
-One of up to three full resume/cover-letter entities a Candidate maintains — each with its own header, ordered sections, and theme colors — created by uploading a resume, starting from a blank Template, or duplicating an existing Profile as a starting point. Profiles are independent once created: editing one does not update the others. The single source of truth for Grounding claims about the Candidate for whichever Profile is in use.
+One of up to three full resume/cover-letter entities a Candidate maintains — each with its own header, ordered sections, and theme colors — created by uploading a resume, starting from a blank Template, or duplicating an existing Profile as a starting point. Each carries its own Target Roles. Profiles are independent once created: editing one does not update the others. The single source of truth for Grounding claims about the Candidate for whichever Profile is in use.
 _Avoid_: Baseline, career track, career goal, resume version, resume data, CV data
 
 **Resume Template**:
 The Word document defining the exported resume's visual design (fonts, colors, spacing, section styling) — not a scaffold each export is filled into directly. A Profile's variable-length, reorderable sections don't fit its fixed layout, so pieces (section heading, job title, bullet, header banner, ...) are cloned from its Word XML and reassembled per-Profile instead; an alternate header banner for Profiles with no photo lives on its own page within the same file (see ADR-0009). Each cloned piece carries a native Word comment explaining what it's used for — read those before changing the file's layout. Ships with the product; not user- or profession-specific in v1. Stored at `backend/templates/resume_template.docx`. A Cover Letter Template follows once Cover Letter itself is built (see ROADMAP.md — deferred past v1.0).
 _Avoid_: format, layout, CV, fixed template, scaffold
 
+**Target Roles**:
+The job titles a Profile aims at (e.g. "Full-Stack AI Engineer, AI Engineer"). Discover searches for them, and the jobs it finds are assessed against that Profile.
+_Avoid_: search, keywords, career track
+
 **Preferences**:
-Candidate-level (not Profile-level) job-search criteria used in matching: compensation range, location, and sponsorship requirement. Company size joins once Discover exists (see ROADMAP.md).
+Candidate-level (not Profile-level) job-search criteria used in matching: compensation range, location, and sponsorship requirement. Also filter Discover. Company size is shown on each Job Opportunity but isn't a Preference yet.
 _Avoid_: filters, settings
 
 **Candidate Fact**:
@@ -31,12 +35,32 @@ _Avoid_: knowledge base, skill bank, extra info
 ### Job Matching & Tailoring
 
 **Job Opportunity**:
-A specific job posting the Candidate brings in by pasting its URL or, when the page can't be fetched, its description text — fetched once, with no recurring monitoring. Saved, with its Match Assessment, as soon as it's assessed (see ADR-0011).
+A specific job posting, either added by the Candidate (its URL or, when the page can't be fetched, its description text) or suggested by Discover. Fetched once, with no recurring monitoring. Saved, with its Match Assessment, as soon as it's assessed, and carries a Job State (see ADR-0011).
 _Avoid_: job posting, listing, job (ambiguous)
 
 **Match Assessment**:
 The AI's analysis of fit between a Job Opportunity and the Candidate's Preferences, Candidate Facts and a specific Profile: its Requirements, Dealbreakers, Match Score, Fit Level, and suggested Profile pick. Saved with its Job Opportunity.
 _Avoid_: analysis (ambiguous alone)
+
+**Discover**:
+The daily search that finds Job Opportunities for each Profile's Target Roles and the Candidate's Preferences: a cheap filter first, then a full Match Assessment of the best ones (30 a day to start), which land in To review.
+_Avoid_: feed, recommendations engine, auto-apply
+
+**Job State**:
+Where a Job Opportunity is in the product's own workflow: To review, Tailoring, Resume ready, Exported, or Passed. Describes what the product has done, never a hiring stage (see ADR-0008, ADR-0011).
+_Avoid_: status, stage, application status
+
+**Pass**:
+The Candidate's decision not to pursue a Job Opportunity after its Match Assessment — the counterpart of tailoring; Skip is the third option, deferring the decision. Moves it to Passed, optionally with a Pass Reason.
+_Avoid_: decline, reject, dismiss
+
+**Skip**:
+Leaving a Job Opportunity in To review to decide later; it moves behind the ones not yet seen.
+_Avoid_: snooze, later
+
+**Pass Reason**:
+An optional one-tap reason for a Pass (salary, location, missing skills, not interested). Saved with the job; a repeated pattern lets the AI propose a Preference change, applied only once the Candidate accepts it (ADR-0006).
+_Avoid_: feedback, rejection reason
 
 **Requirement**:
 One thing a Job Opportunity asks for, extracted by the AI, marked required or nice-to-have, and judged matched, partial or missing against the Candidate.
