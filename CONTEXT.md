@@ -77,9 +77,13 @@ _Avoid_: grade, match score (in UI)
 ### Artifacts
 
 **Tailored Resume**:
-A frozen copy of one Profile for one Job Opportunity, carrying the AI edits the Candidate accepted. Reviewed in the app, edited in the same editor as a Profile, and exported as a Word file; never flows back to its Profile (see ADR-0012). The only tailored artifact v1.0 produces — see ADR-0008 for what's deferred.
+A frozen copy of one Profile for one Job Opportunity, carrying the AI edits the Candidate accepted plus the Candidate's own edits. Reviewed and edited in place in the app, and exported as a PDF (or Word file); never flows back to its Profile (see ADR-0012). The only tailored artifact v1.0 produces — see ADR-0008 for what's deferred.
 _Avoid_: adjusted resume, final resume
 
+**Inferred Skill**:
+A soft skill, method or common tool (e.g. Agile, Kanban, Word) that tailoring proposes without direct evidence in the Profile or Candidate Facts, flagged for the Candidate to check. Never exported until accepted; accepting it saves it as a Candidate Fact. Hard skills (languages, frameworks, platforms) are never inferred: a missing one is listed as left out, for the Candidate to add (see ADR-0015).
+_Avoid_: assumed skill, guessed skill
+
 **Grounding**:
-The rule that any fact an AI-tailored document asserts must trace to a fetched source — the relevant Profile or the Candidate's Candidate Facts for claims about the Candidate, the Job Opportunity content for claims about the role. Never fabricated (see ADR-0005, ADR-0013).
+The rule that any fact an AI-tailored document asserts must trace to a fetched source — the relevant Profile or the Candidate's Candidate Facts for claims about the Candidate, the Job Opportunity content for claims about the role. Never fabricated; an Inferred Skill counts only once the Candidate accepts it (see ADR-0005, ADR-0013, ADR-0015).
 _Avoid_: hallucination-free, fact-checking
