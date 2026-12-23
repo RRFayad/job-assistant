@@ -14,13 +14,13 @@ Long-term direction, kept separate from `CONTEXT.md` (domain language) and `docs
 
 ## v1.0 — Discover & Prepare (current)
 
-Core loop: jobs come in (Discover suggestions, or added by the Candidate) → Match Assessment → Tailor, Skip, or Pass → Tailored Resume.
+Core loop: jobs come in (Discover suggestions, or added by the Candidate) → Match Assessment → Tailor or Pass → Tailored Resume.
 
 - **Jobs** (home) → an inbox: job list (To review · In progress · Exported · Passed) beside the selected job's Match Assessment. Every assessed job is saved (ADR-0011).
 - **Discover** → daily, per Profile: Target Roles + Preferences → cheap filter → full Match Assessment of the best 30 → To review. 30/day is a starting point, tuned with the first test user.
 - **Add job** → the Candidate's own job: URL, or description text when the page can't be read.
 - **Match Assessment** → Requirements, Dealbreakers, Fit Level; Match Score computed by code (ADR-0014).
-- **Decision** → Tailor resume · Skip · Pass (+ optional Pass Reason).
+- **Decision** → Tailor resume · Pass (+ optional Pass Reason). Undecided jobs just stay in To review.
 - **"I have this"** on a missing Requirement → adds a Candidate Fact (ADR-0013).
 - **Tailored Resume** → tailored in the background → edits accepted/rejected in the app → exported `.docx` (ADR-0012).
 - **About you** → Preferences + Candidate Facts.
@@ -28,15 +28,15 @@ Core loop: jobs come in (Discover suggestions, or added by the Candidate) → Ma
 
 ### Sprints (1 week each)
 
-| #   | Sprint           | Delivers                                                                                    |
-| --- | ---------------- | ------------------------------------------------------------------------------------------- |
-| 1   | Jobs inbox       | Inbox layout; Add job (URL / description) → job snapshot; research job sources              |
-| 2   | Match Assessment | Requirements → Match Score → Fit Level; "I have this"; Tailor / Skip / Pass (+ Pass Reason) |
-| 3   | Discover         | Target Roles on Profiles; daily search → filter → assess best 30 → To review                |
-| 4   | Tailored Resume  | Background tailoring → accept/reject edits → frozen copy → export (+ snapshot)              |
-| 5   | About you        | Preferences + Candidate Facts pages; Preference suggestions from Pass Reasons               |
-| 6   | Onboarding       | Real resume extraction (mocked today) → Preferences → first jobs                            |
-| 7   | Release          | Free trial, polish, release to self + portfolio                                             |
+| #   | Sprint           | Delivers                                                                             |
+| --- | ---------------- | ------------------------------------------------------------------------------------ |
+| 1   | Jobs inbox       | Inbox layout; Add job (URL / description) → job snapshot; research job sources       |
+| 2   | Match Assessment | Requirements → Match Score → Fit Level; "I have this"; Tailor / Pass (+ Pass Reason) |
+| 3   | Discover         | Target Roles on Profiles; daily search → filter → assess best 30 → To review         |
+| 4   | Tailored Resume  | Background tailoring → accept/reject edits → frozen copy → export (+ snapshot)       |
+| 5   | About you        | Preferences + Candidate Facts pages; Preference suggestions from Pass Reasons        |
+| 6   | Onboarding       | Real resume extraction (mocked today) → Preferences → first jobs                     |
+| 7   | Release          | Free trial, polish, release to self + portfolio                                      |
 
 - Order → the inbox exists from sprint 1, so Discover drops into it without a redesign.
 - Job source → LinkedIn has no API and forbids scraping; candidates are job-search APIs (Adzuna, JSearch) and company job boards (Greenhouse, Lever, Ashby). Researched in sprint 1, decided before sprint 3.

@@ -51,12 +51,8 @@ Where a Job Opportunity is in the product's own workflow: To review, Tailoring, 
 _Avoid_: status, stage, application status
 
 **Pass**:
-The Candidate's decision not to pursue a Job Opportunity after its Match Assessment — the counterpart of tailoring; Skip is the third option, deferring the decision. Moves it to Passed, optionally with a Pass Reason.
-_Avoid_: decline, reject, dismiss
-
-**Skip**:
-Leaving a Job Opportunity in To review to decide later; it moves behind the ones not yet seen.
-_Avoid_: snooze, later
+The Candidate's decision not to pursue a Job Opportunity after its Match Assessment — the counterpart of tailoring. Moves it to Passed, optionally with a Pass Reason. Not deciding needs no action: the job stays in To review.
+_Avoid_: decline, reject, dismiss, skip
 
 **Pass Reason**:
 An optional one-tap reason for a Pass (salary, location, missing skills, not interested). Saved with the job; a repeated pattern lets the AI propose a Preference change, applied only once the Candidate accepts it (ADR-0006).
