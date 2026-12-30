@@ -2,6 +2,27 @@
 
 **Supersedes:** [0002](./0002-lazy-persistence-until-application-confirmed.md) (its persistence trigger no longer applies).
 
-v1.0 previously included a CRM-style Application tracking pipeline (Applied → Screening → Technical Interview(s) → Offer → Negotiation → outcome, with a Company entity and fields like salary range and follow-up dates) and a Tailored Cover Letter artifact alongside the Tailored Resume. We cut both to keep v1.0 as lean and fast to ship as possible: the core value is getting a grounded, tailored resume for a specific job, and both cut pieces are separable, well-defined-enough-to-build-later features rather than prerequisites for that value. Cover Letter in particular was judged to need its own dedicated conversational flow (grounding a "why this company" section well is a real design problem, not a small addition) and isn't needed for a lean v1.0.
+**Status:** Cover Letter part superseded by [0016](./0016-tailored-cover-letter-from-base-letter.md) → back in v1.0, filled from the Candidate's own Base Letter. Application tracking stays cut.
 
-Consequence: with no Application to key off of, [ADR-0002](./0002-lazy-persistence-until-application-confirmed.md)'s persistence trigger ("persist once an Application is confirmed") no longer has anything to trigger on, and `Company` has no reason to exist as a persisted entity in v1.0 (it only ever served Application's tracking fields). What _does_ persist once a Candidate confirms intent to tailor — and whether Company facts get looked up fresh vs. stored at all — is deliberately left open here; it gets resolved during the Job Matching/Tailoring scoping and prototyping pass, not decided speculatively in this ADR.
+## Context
+
+v1.0 previously included:
+
+- A CRM-style Application pipeline → Applied → Screening → Technical Interview(s) → Offer → Negotiation → outcome.
+  - With a Company entity, salary range, follow-up dates.
+- A Tailored Cover Letter next to the Tailored Resume.
+
+## Decision
+
+- Cut both, to keep v1.0 lean and fast to ship.
+- The core value → a grounded, tailored resume for a specific job.
+- Both cut pieces are separate features that can be built later; neither is a prerequisite.
+- Cover Letter needs its own conversational flow → grounding "why this company" well is a real design problem.
+
+## Consequences
+
+- No Application → [ADR-0002](./0002-lazy-persistence-until-application-confirmed.md)'s trigger ("persist once an Application is confirmed") has nothing to fire on.
+- `Company` has no reason to be stored in v1.0 → it only served Application tracking.
+- Left open on purpose, for the Job Matching / Tailoring scoping pass:
+  - What gets saved once a Candidate chooses to tailor.
+  - Whether Company facts are looked up fresh or stored at all.
